@@ -1,0 +1,25 @@
+# Local development secrets example (copy to .dev.vars, never commit real values)
+BETTER_AUTH_SECRET="dev-local-better-auth-secret-32-chars-minimum"
+AGS_ALLOW_DEV_ADMIN="true"
+AGS_DEV_MOCK_AI="true"
+
+# Cloudflare Zero Trust Access (required in production)
+CF_ACCESS_TEAM_DOMAIN="https://your-team.cloudflareaccess.com"
+CF_ACCESS_POLICY_AUD="your-access-application-aud-hex"
+
+# AI Gateway / Upstream Keys
+MUI_API_BASE_URL=""
+MUI_API_KEY=""
+CF_ACCOUNT_ID=""
+CF_GATEWAY_ID=""
+CF_AIG_TOKEN=""
+GEMINI_API_KEY=""
+FAL_KEY=""
+
+# Stripe Billing (use Restricted API Key rk_test_... / rk_live_...)
+STRIPE_RESTRICTED_KEY=""
+STRIPE_WEBHOOK_SECRET=""
+STRIPE_PRICE_PRO_MONTHLY=""
+STRIPE_PRICE_PRO_YEARLY=""
+STRIPE_PRICE_TOPUP_1000=""
+STRIPE_PRICE_TOPUP_4000=""

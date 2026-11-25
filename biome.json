@@ -7,12 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": [
-      "**",
-      "!**/routeTree.gen.ts",
-      "!**/worker-configuration.d.ts",
-      "!**/drizzle/**"
-    ]
+    "includes": ["**", "!**/routeTree.gen.ts", "!**/worker-configuration.d.ts", "!**/drizzle"]
   },
   "formatter": {
     "enabled": true,
@@ -23,7 +18,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "suspicious": {
         "noExplicitAny": "error"
       },

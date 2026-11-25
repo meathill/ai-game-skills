@@ -1,8 +1,8 @@
 import {
   AI_MODALITIES,
-  type CompileSkillOptions,
   type CompiledSkillBundle,
   type CompiledSkillFile,
+  type CompileSkillOptions,
   GAME_ENGINES,
   SKILL_CATEGORIES,
   type SkillBundleMode,
@@ -38,7 +38,7 @@ export function validateSkillDefinition(skill: SkillDefinition): string[] {
 
   for (const locale of ['en', 'zh'] as const) {
     const content = skill.translations[locale];
-    if (!content || !content.title.trim() || !content.skillMarkdown.trim()) {
+    if (!content?.title.trim() || !content.skillMarkdown.trim()) {
       errors.push(`Missing required localized title or markdown for locale "${locale}"`);
     }
   }

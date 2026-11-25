@@ -1,13 +1,13 @@
 import { validateSkillDefinition } from '@aigameskills/skills-spec';
 import { describe, expect, it } from 'vitest';
 import {
-  SEED_SKILLS,
   ensureUserWallet,
   getSkillBySlug,
   grantCreditsIdempotent,
   listSkills,
   releaseReservedMana,
   reserveMana,
+  SEED_SKILLS,
   seedDatabase,
   settleMana,
 } from '../src/index.ts';

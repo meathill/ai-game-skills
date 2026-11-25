@@ -18,7 +18,8 @@ export const VISUALS_AND_AUDIO_SKILLS: SkillDefinition[] = [
       en: {
         locale: 'en',
         title: 'Pixel Sprite Sheet & Grid Slicer',
-        summary: 'Generate 4-direction walk/attack keyframes with locked 16-color palettes and pixel-aligned slicing.',
+        summary:
+          'Generate 4-direction walk/attack keyframes with locked 16-color palettes and pixel-aligned slicing.',
         skillMarkdown: `## Purpose
 Eliminate blurry "mixels" (inconsistent pixel sizes) and drifting character proportions across animation frames.
 
@@ -31,12 +32,14 @@ Eliminate blurry "mixels" (inconsistent pixel sizes) and drifting character prop
         playgroundInputLabel: 'Character Archetype & Weapon',
         playgroundDefaultInput: 'Clockwork corgi knight wielding a glowing brass wrench',
         seoTitle: 'Pixel Sprite Animator AI Skill - AI Game Skills',
-        seoDescription: 'Generate consistent pixel-art character spritesheets and engine atlases without mixels.',
+        seoDescription:
+          'Generate consistent pixel-art character spritesheets and engine atlases without mixels.',
       },
       zh: {
         locale: 'zh',
         title: '像素角色序列帧与网格切图器',
-        summary: '锁定 16 色调色板与等距基准线，生成零杂色（No Mixels）的四方向行走/攻击序列帧并导出引擎图集。',
+        summary:
+          '锁定 16 色调色板与等距基准线，生成零杂色（No Mixels）的四方向行走/攻击序列帧并导出引擎图集。',
         skillMarkdown: `## 核心目标
 彻底解决 AI 直接生成像素序列帧时常见的「像素颗粒大小不一（Mixels）」、「角色每帧身高漂移」以及「半透明抗锯齿脏边」三大痛点。
 
@@ -95,7 +98,8 @@ export async function requestSpriteStrip(characterPrompt: string): Promise<strin
       en: {
         locale: 'en',
         title: 'Wang 16/47 Autotile Terrain Forger',
-        summary: 'Create seamless 2-corner and blob-47 autotile bitmask terrains for Godot TileSet and Tiled.',
+        summary:
+          'Create seamless 2-corner and blob-47 autotile bitmask terrains for Godot TileSet and Tiled.',
         skillMarkdown: `## Purpose
 Build seamless transitions between two biomes (e.g. moss stone to lava, grass to shoreline) using deterministic Wang 2-corner (16-tile) or Blob (47-tile) bitmasks.
 
@@ -104,14 +108,17 @@ Build seamless transitions between two biomes (e.g. moss stone to lava, grass to
         playgroundPromptTemplate:
           'Top-down 16-bit pixel art seamless Wang terrain transition sheet pairing primary and secondary biome textures: {{input}}',
         playgroundInputLabel: 'Primary Biome -> Secondary Biome',
-        playgroundDefaultInput: 'Bioluminescent fungal cavern floor transitioning into dark underground river',
+        playgroundDefaultInput:
+          'Bioluminescent fungal cavern floor transitioning into dark underground river',
         seoTitle: 'Wang Autotile Terrain AI Skill - AI Game Skills',
-        seoDescription: 'Generate seamless 16-tile and 47-tile bitmask terrains for Godot 4 and Tiled.',
+        seoDescription:
+          'Generate seamless 16-tile and 47-tile bitmask terrains for Godot 4 and Tiled.',
       },
       zh: {
         locale: 'zh',
         title: 'Wang 16/47 格无缝地形瓦片锻造器',
-        summary: '构建严格像素对齐的双生态过渡瓦片与位掩码（Bitmask），直通 Godot 4 TileSet 与 Tiled。',
+        summary:
+          '构建严格像素对齐的双生态过渡瓦片与位掩码（Bitmask），直通 Godot 4 TileSet 与 Tiled。',
         skillMarkdown: `## 核心目标
 避免直接让生图模型硬画 47 格瓦片导致的接缝错位。先生成 2 张纯生态无缝基底图与标准边角掩码，再通过合成器生成严格像素闭合的 16 格（Dual-Grid 推荐！）或 47 格 Blob 地形图。
 
@@ -144,20 +151,24 @@ Build seamless transitions between two biomes (e.g. moss stone to lava, grass to
       en: {
         locale: 'en',
         title: '9-Slice RPG Dialogue & HUD Frame Forger',
-        summary: 'Design ornament corners with tileable straight edges for NinePatchRect dialogue boxes and item slots.',
+        summary:
+          'Design ornament corners with tileable straight edges for NinePatchRect dialogue boxes and item slots.',
         skillMarkdown: `## Key Constraints
 For a 9-slice frame (\`48x48\` source), corners (\`16x16\` each) hold intricate rivets, skulls, or gold filigree, while the middle \`16px\` spans MUST be strictly horizontal/vertical straight pixel repeats so stretching to \`800x200\` never warps patterns.`,
         playgroundPromptTemplate:
           'Symmetric 48x48 pixel-art 9-slice UI frame asset, ornate 16x16 corners, strictly repeatable straight center edges: {{input}}',
         playgroundInputLabel: 'UI Frame Material & Genre',
-        playgroundDefaultInput: 'Gilded obsidian gothic alchemy inventory frame with emerald corner gems',
+        playgroundDefaultInput:
+          'Gilded obsidian gothic alchemy inventory frame with emerald corner gems',
         seoTitle: '9-Slice Pixel UI Frame AI Skill - AI Game Skills',
-        seoDescription: 'Generate stretch-safe NinePatchRect UI frames and HUD borders for RPG games.',
+        seoDescription:
+          'Generate stretch-safe NinePatchRect UI frames and HUD borders for RPG games.',
       },
       zh: {
         locale: 'zh',
         title: '9-Slice 九宫格 RPG 对话框与边框生成器',
-        summary: '四角保留精致铆钉/纹章装饰，中段强制水平垂直平铺，完美适配 NinePatchRect 任意尺寸拉伸。',
+        summary:
+          '四角保留精致铆钉/纹章装饰，中段强制水平垂直平铺，完美适配 NinePatchRect 任意尺寸拉伸。',
         skillMarkdown: `## 九宫格铁律
 源图采用 \`48x48\` 标准三等分网格：四角 \`16x16\` 承载高辨识度装饰（宝石、像素木纹转角、机械铆钉），上下左右中段 \`16px\` 必须保持严格水平/垂直平铺像素线，确保对话框从按钮拉伸至全屏面板零变形。`,
         playgroundPromptTemplate:
@@ -187,14 +198,16 @@ For a 9-slice frame (\`48x48\` source), corners (\`16x16\` each) hold intricate 
       en: {
         locale: 'en',
         title: 'Procedural Combat SFX & Pitch-Variance Designer',
-        summary: 'Synthesize crisp hit, parry, coin, and UI feedback banks with anti-fatigue pitch/filter randomization.',
+        summary:
+          'Synthesize crisp hit, parry, coin, and UI feedback banks with anti-fatigue pitch/filter randomization.',
         skillMarkdown: `## Anti-Ear-Fatigue Audio Rules
 1. **Transient Punch (< 15ms)**: Melee hits need a brief white-noise burst layered over a fast downward pitch envelope (\`220Hz -> 55Hz\`).
 2. **Mandatory Pitch Jitter**: Every repeated footstep, gunshot, or coin pickup MUST randomize playback pitch by \`±0.08\` semitones/ratio and volume by \`-2dB..0dB\`; ascending combo chains increment pitch by \`+2\` semitones per streak step (capped at octave).`,
         playgroundPromptTemplate:
           'Generate a WebAudio / procedural SFX parameter bank JSON (oscillator type, ADSR envelope, frequency sweep, noise mix, combo pitch rule) for: {{input}}',
         playgroundInputLabel: 'Action / Combat Event Set',
-        playgroundDefaultInput: 'Cyber-samurai katana parry, shield break shatter, and stamina refill chime',
+        playgroundDefaultInput:
+          'Cyber-samurai katana parry, shield break shatter, and stamina refill chime',
         seoTitle: 'Retro & Procedural Game SFX AI Skill - AI Game Skills',
         seoDescription: 'Design punchy game sound effects and WebAudio/engine synthesis presets.',
       },
@@ -232,7 +245,8 @@ For a 9-slice frame (\`48x48\` source), corners (\`16x16\` each) hold intricate 
       en: {
         locale: 'en',
         title: 'Adaptive Vertical-Stem Loop BGM Producer',
-        summary: 'Compose BPM-locked exploration/combat music layers with zero-click zero-crossing loop points.',
+        summary:
+          'Compose BPM-locked exploration/combat music layers with zero-click zero-crossing loop points.',
         skillMarkdown: `## Vertical Layering Architecture
 Keep identical BPM, time signature, and bar count (e.g. 16 bars at 128 BPM = \`30.000s\` exact loop length) across 3 synchronized stems:
 - **Stem A (Exploration)**: Sparse bassline, Rhodes/harp arpeggio, room ambience.
@@ -241,14 +255,17 @@ Keep identical BPM, time signature, and bar count (e.g. 16 bars at 128 BPM = \`3
         playgroundPromptTemplate:
           'Design a 3-stem vertical adaptive BGM cue sheet (exact BPM, key, bar length, instrumentation per stem, crossfade beat rules, and AI audio generation prompts) for: {{input}}',
         playgroundInputLabel: 'Zone Atmosphere & Combat Escalation',
-        playgroundDefaultInput: 'Sunken clocktower library shifting from eerie quiet puzzle solving into frantic bullet-hell boss fight',
+        playgroundDefaultInput:
+          'Sunken clocktower library shifting from eerie quiet puzzle solving into frantic bullet-hell boss fight',
         seoTitle: 'Adaptive Loop Game BGM AI Skill - AI Game Skills',
-        seoDescription: 'Create seamless looping exploration-to-combat vertical music stems for games.',
+        seoDescription:
+          'Create seamless looping exploration-to-combat vertical music stems for games.',
       },
       zh: {
         locale: 'zh',
         title: '探索/战斗无缝分层循环配乐编排器',
-        summary: '锁定统一 BPM 与小节时长，设计零爆音过零点（Zero-Crossing）无缝循环与垂直分层混音状态机。',
+        summary:
+          '锁定统一 BPM 与小节时长，设计零爆音过零点（Zero-Crossing）无缝循环与垂直分层混音状态机。',
         skillMarkdown: `## 垂直分层（Vertical Layering）核心规范
 1. **严格锁死拍速与小节**：探索层、警戒层、战斗层必须共享同一 BPM、调式与精确小节长度（例如 120 BPM 下 16 小节精确等于 \`32.000s\`）。
 2. **消除循环尾端断崖**：将第 17 小节的混响尾音（Reverb Tail）叠加回第 1 小节开头，并在样本过零点裁切，彻底消灭循环接缝「啪」声。`,

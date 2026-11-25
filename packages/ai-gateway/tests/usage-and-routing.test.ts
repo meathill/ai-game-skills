@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type ExtractedTokenUsage,
-  UpstreamGatewayError,
   calculateManaCharge,
   createSseUsageTapStream,
   dispatchImageGeneration,
-  extractUsageFromResponseJson,
+  type ExtractedTokenUsage,
   resolveChatCompletionsTarget,
+  type UpstreamGatewayError,
 } from '../src/index.ts';
 
 describe('@aigameskills/ai-gateway usage & routing', () => {
@@ -71,7 +70,10 @@ describe('@aigameskills/ai-gateway usage & routing', () => {
       cachedInputTokens: 400,
     });
 
-    const mana = calculateManaCharge('claude-sonnet-4-5', captured!);
+    if (!captured) {
+      throw new Error('Expected SSE stream to capture usage');
+    }
+    const mana = calculateManaCharge('claude-sonnet-4-5', captured);
     expect(mana).toBeGreaterThanOrEqual(8);
   });
 

@@ -1,0 +1,18 @@
+@import "@cloudflare/kumo/styles/standalone";
+
+.ags-admin-shell {
+  min-height: 100dvh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+}
+
+.ags-admin-grid {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .ags-admin-grid {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+}

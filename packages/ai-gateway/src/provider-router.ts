@@ -37,7 +37,6 @@ export function resolveChatCompletionsTarget(
 ): ResolvedUpstreamTarget {
   const isAnthropic = model.startsWith('claude-');
   const isGemini = model.startsWith('gemini-');
-  const provider: UpstreamProvider = isAnthropic ? 'anthropic' : isGemini ? 'gemini' : 'openai';
 
   // Priority 1: Unified internal router (e.g. mui-api OpenAI-compatible endpoint)
   if (config.muiApiBaseUrl && config.muiApiKey) {

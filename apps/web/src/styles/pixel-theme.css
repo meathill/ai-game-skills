@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+:root {
+  --ags-paper: oklch(0.966 0.006 270);
+  --ags-paper-grid: oklch(0.915 0.01 270);
+  --ags-surface: oklch(0.992 0.003 270);
+  --ags-surface-muted: oklch(0.94 0.008 270);
+  --ags-ink: oklch(0.16 0.02 275);
+  --ags-ink-muted: oklch(0.42 0.02 275);
+
+  --ags-crt-bg: oklch(0.135 0.018 280);
+  --ags-crt-panel: oklch(0.185 0.022 280);
+  --ags-crt-fg: oklch(0.95 0.012 165);
+  --ags-crt-muted: oklch(0.7 0.02 260);
+  --ags-crt-phosphor: oklch(0.82 0.17 155);
+
+  --ags-coin-amber: oklch(0.8 0.168 82);
+  --ags-mana-cyan: oklch(0.75 0.145 215);
+  --ags-danger-rose: oklch(0.62 0.22 20);
+
+  --cls-visuals: oklch(0.64 0.225 16);
+  --cls-audio: oklch(0.78 0.17 80);
+  --cls-roguelike: oklch(0.71 0.18 152);
+  --cls-balance: oklch(0.66 0.17 245);
+  --cls-narrative: oklch(0.63 0.2 302);
+  --cls-engines: oklch(0.74 0.14 192);
+}
+
+.ags-storefront {
+  color-scheme: only light;
+  background-color: var(--ags-paper);
+  background-image:
+    linear-gradient(to right, var(--ags-paper-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ags-paper-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ags-ink);
+  accent-color: var(--ags-ink);
+  font-family: "Bricolage Grotesque", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  font-size-adjust: from-font;
+  min-height: 100dvh;
+}
+
+@supports not (font-size-adjust: from-font) {
+  .ags-storefront {
+    line-height: 1.6;
+  }
+}
+
+.ags-font-pixel-display {
+  font-family: "Jersey 10", "PingFang SC", "Noto Sans SC", sans-serif;
+  font-size-adjust: cap-height from-font;
+  letter-spacing: 0.02em;
+  line-height: 1.04;
+}
+
+.ags-font-hud {
+  font-family: "Silkscreen", "JetBrains Mono", "PingFang SC", monospace;
+  font-size-adjust: from-font;
+  letter-spacing: 0.04em;
+}
+
+.ags-font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size-adjust: from-font;
+}
+
+/* Tactile Cartridge & Neo-Retro Pixel Frames */
+.ags-cartridge {
+  background-color: var(--ags-surface);
+  border: 2px solid var(--ags-ink);
+  box-shadow: 4px 4px 0px var(--ags-ink);
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ags-cartridge:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px var(--ags-ink);
+}
+
+.ags-btn-arcade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid var(--ags-ink);
+  box-shadow: 4px 4px 0px var(--ags-ink);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 90ms cubic-bezier(0.25, 1, 0.5, 1),
+    box-shadow 90ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.ags-btn-arcade:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ags-btn-arcade:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px var(--ags-ink);
+}
+
+.ags-btn-arcade:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px var(--ags-ink);
+}
+
+.ags-btn-primary {
+  background-color: var(--ags-coin-amber);
+  color: var(--ags-ink);
+}
+
+.ags-btn-secondary {
+  background-color: var(--ags-surface);
+  color: var(--ags-ink);
+}
+
+/* Component-specific Dark CRT Bezel inside Light Storefront */
+.ags-crt-bezel {
+  color-scheme: only dark;
+  background-color: var(--ags-crt-bg);
+  color: var(--ags-crt-fg);
+  accent-color: var(--ags-crt-phosphor);
+  border: 3px solid var(--ags-ink);
+  box-shadow: 6px 6px 0px var(--ags-ink);
+}
+
+.ags-sprite-checkerboard {
+  --checker-a: color-mix(in oklab, var(--ags-crt-bg) 88%, white);
+  --checker-b: var(--ags-crt-bg);
+  background:
+    repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 / 16px 16px;
+}
+
+.ags-pixel-crisp {
+  image-rendering: pixelated;
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@aigameskills/cli",
+  "version": "0.1.0",
+  "description": "CLI installer and auto-updater for AI Game Skills (aigameskills.com)",
+  "type": "module",
+  "bin": {
+    "aigameskills": "./src/bin.ts"
+  },
+  "exports": {
+    ".": "./src/cli-core.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aigameskills/skills-spec": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

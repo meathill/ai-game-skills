@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type SkillDefinition,
-  compileSkillBundle,
-  validateSkillDefinition,
-} from '../src/index.ts';
+import { compileSkillBundle, type SkillDefinition, validateSkillDefinition } from '../src/index.ts';
 
 function createSampleSkill(): SkillDefinition {
   return {
@@ -88,7 +84,9 @@ describe('@aigameskills/skills-spec compiler', () => {
     expect(skillMd?.content).toContain('name: roguelike-dungeon-architect');
     expect(skillMd?.content).toContain('# 肉鸽地牢架构师');
     expect(skillMd?.content).toContain('Authorization: Bearer $AGS_API_KEY');
-    expect(scriptFile?.content).toContain("const AGS_API_BASE = process.env.AGS_API_BASE ?? 'https://aigameskills.com/api/v1';");
+    expect(scriptFile?.content).toContain(
+      "const AGS_API_BASE = process.env.AGS_API_BASE ?? 'https://aigameskills.com/api/v1';",
+    );
   });
 
   it('compiles BYOK bundle with upstream key instructions', () => {

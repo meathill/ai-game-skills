@@ -350,7 +350,9 @@ export async function upsertSkillDefinition(
   for (const file of skill.files) {
     statements.push(
       d1
-        .prepare('INSERT INTO skill_files (id, skill_id, path, kind, content) VALUES (?, ?, ?, ?, ?)')
+        .prepare(
+          'INSERT INTO skill_files (id, skill_id, path, kind, content) VALUES (?, ?, ?, ?, ?)',
+        )
         .bind(crypto.randomUUID(), effectiveSkillId, file.path, file.kind, file.content),
     );
   }
