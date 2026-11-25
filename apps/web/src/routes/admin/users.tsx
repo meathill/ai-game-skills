@@ -1,9 +1,8 @@
 import { Badge, Button, Input, LayerCard, Table } from '@cloudflare/kumo';
 import { CoinsIcon } from '@phosphor-icons/react';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
-import { adjustUserManaAdminFn, fetchAdminUsersFn } from '../../server/functions/admin-fns.ts';
+import { adjustUserManaAdminClient, fetchAdminUsersFn } from '../../server/functions/admin-fns.ts';
 
 export const Route = createFileRoute('/admin/users')({
   loader: async () => fetchAdminUsersFn(),
@@ -12,7 +11,6 @@ export const Route = createFileRoute('/admin/users')({
 
 function AdminUsersManaPage() {
   const { users } = Route.useLoaderData();
-  const adjustFn = useServerFn(adjustUserManaAdminFn);
   const router = useRouter();
   const [deltaByUser, setDeltaByUser] = useState<Record<string, string>>({});
 
@@ -22,7 +20,7 @@ function AdminUsersManaPage() {
     if (!Number.isFinite(amount) || amount === 0) {
       return;
     }
-    await adjustFn({
+    await adjustUserManaAdminClient({
       data: {
         userId,
         topupDelta: amount,

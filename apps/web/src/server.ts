@@ -1,4 +1,5 @@
 import handler from '@tanstack/react-start/server-entry';
+import { handleAdminSubpathApi } from './server/admin-api.ts';
 import { createBetterAuth, getSessionUser } from './server/auth/better-auth.ts';
 import { AccessAuthError, verifyCloudflareAccessRequest } from './server/auth/cloudflare-access.ts';
 import { createStripeClient, processVerifiedStripeEvent } from './server/billing/stripe-service.ts';
@@ -66,7 +67,13 @@ export default {
       pathname.startsWith('/api/admin/')
     ) {
       try {
-        await verifyCloudflareAccessRequest(request, extractAccessConfig(env));
+        const verifiedAdmin = await verifyCloudflareAccessRequest(
+          request,
+          extractAccessConfig(env),
+        );
+        if (pathname.startsWith('/admin/api/')) {
+          return handleAdminSubpathApi(request, env, verifiedAdmin);
+        }
       } catch (err) {
         const status = err instanceof AccessAuthError ? err.status : 403;
         const message = err instanceof Error ? err.message : 'Forbidden';

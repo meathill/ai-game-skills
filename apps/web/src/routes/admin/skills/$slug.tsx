@@ -10,10 +10,12 @@ import {
 import { Banner, Button, Input, InputArea, LayerCard, Tabs } from '@cloudflare/kumo';
 import { ArrowLeftIcon, FloppyDiskIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 import { SkillScriptsEditorPanel } from '../../../components/admin/SkillScriptsEditorPanel.tsx';
-import { fetchAdminSkillBySlugFn, saveAdminSkillFn } from '../../../server/functions/admin-fns.ts';
+import {
+  fetchAdminSkillBySlugFn,
+  saveAdminSkillClient,
+} from '../../../server/functions/admin-fns.ts';
 
 function createBlankSkill(): SkillDefinition {
   return {
@@ -69,7 +71,6 @@ function AdminSkillEditorPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  const saveFn = useServerFn(saveAdminSkillFn);
   const router = useRouter();
   const navigate = useNavigate();
 
@@ -96,7 +97,7 @@ function AdminSkillEditorPage() {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const res = await saveFn({ data: { skill: draft } });
+      const res = await saveAdminSkillClient({ data: { skill: draft } });
       await router.invalidate();
       setFeedback({ kind: 'ok', text: `Saved "${res.slug}" successfully.` });
       void navigate({ to: '/admin/skills/$slug', params: { slug: res.slug } });
