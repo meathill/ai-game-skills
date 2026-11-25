@@ -25,6 +25,21 @@ export const Route = createRootRoute({
       },
       { rel: 'stylesheet', href: storefrontCss },
     ],
+    scripts: [
+      {
+        async: true,
+        src: 'https://www.googletagmanager.com/gtm.js?id=GTM-TX6LSF2B',
+      },
+      {
+        children:
+          "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());",
+      },
+      {
+        type: 'text/javascript',
+        children:
+          '(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zj2ce48qic");',
+      },
+    ],
   }),
   component: RootComponent,
 });
