@@ -1,0 +1,366 @@
+import {
+  type AiModality,
+  CATEGORY_METADATA,
+  type GameEngineTag,
+  SKILL_CATEGORIES,
+  type SkillCategorySlug,
+  type SkillDefinition,
+  type SkillFileAsset,
+  type SkillLocalizedContent,
+  type SupportedLocale,
+} from '@aigameskills/skills-spec';
+
+interface RawSkillRow {
+  id: string;
+  slug: string;
+  category_slug: SkillCategorySlug;
+  status: 'draft' | 'published' | 'archived';
+  version: string;
+  engines_json: string;
+  modalities_json: string;
+  stat_token_efficiency: number;
+  stat_autonomy: number;
+  stat_complexity: number;
+  playground_cost_mana: number;
+  playground_model_class: 'llm' | 'image' | 'audio' | 'video';
+  featured_rank: number | null;
+  install_count: number;
+}
+
+interface RawTranslationRow {
+  skill_id: string;
+  locale: SupportedLocale;
+  title: string;
+  summary: string;
+  skill_markdown: string;
+  playground_prompt_template: string;
+  playground_input_label: string;
+  playground_default_input: string;
+  seo_title: string;
+  seo_description: string;
+}
+
+interface RawFileRow {
+  skill_id: string;
+  path: string;
+  kind: 'script' | 'reference' | 'template';
+  content: string;
+}
+
+function hydrateSkills(
+  skillRows: RawSkillRow[],
+  translationRows: RawTranslationRow[],
+  fileRows: RawFileRow[],
+): SkillDefinition[] {
+  const transBySkill = new Map<string, Partial<Record<SupportedLocale, SkillLocalizedContent>>>();
+  for (const t of translationRows) {
+    const map = transBySkill.get(t.skill_id) ?? {};
+    map[t.locale] = {
+      locale: t.locale,
+      title: t.title,
+      summary: t.summary,
+      skillMarkdown: t.skill_markdown,
+      playgroundPromptTemplate: t.playground_prompt_template,
+      playgroundInputLabel: t.playground_input_label,
+      playgroundDefaultInput: t.playground_default_input,
+      seoTitle: t.seo_title,
+      seoDescription: t.seo_description,
+    };
+    transBySkill.set(t.skill_id, map);
+  }
+
+  const filesBySkill = new Map<string, SkillFileAsset[]>();
+  for (const f of fileRows) {
+    const list = filesBySkill.get(f.skill_id) ?? [];
+    list.push({ path: f.path, kind: f.kind, content: f.content });
+    filesBySkill.set(f.skill_id, list);
+  }
+
+  return skillRows.map((row) => {
+    const locales = transBySkill.get(row.id) ?? {};
+    const fallbackEn: SkillLocalizedContent = locales.en ?? {
+      locale: 'en',
+      title: row.slug,
+      summary: '',
+      skillMarkdown: '',
+      playgroundPromptTemplate: '{{input}}',
+      playgroundInputLabel: 'Input',
+      playgroundDefaultInput: '',
+      seoTitle: row.slug,
+      seoDescription: '',
+    };
+    const fallbackZh: SkillLocalizedContent = locales.zh ?? {
+      ...fallbackEn,
+      locale: 'zh',
+    };
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      category: row.category_slug,
+      status: row.status,
+      version: row.version,
+      engines: JSON.parse(row.engines_json) as GameEngineTag[],
+      modalities: JSON.parse(row.modalities_json) as AiModality[],
+      stats: {
+        tokenEfficiency: row.stat_token_efficiency,
+        autonomy: row.stat_autonomy,
+        complexity: row.stat_complexity,
+      },
+      playgroundCostMana: row.playground_cost_mana,
+      playgroundModelClass: row.playground_model_class,
+      featuredRank: row.featured_rank,
+      installCount: row.install_count,
+      translations: {
+        en: fallbackEn,
+        zh: fallbackZh,
+      },
+      files: filesBySkill.get(row.id) ?? [],
+    };
+  });
+}
+
+export interface ListSkillsFilter {
+  category?: SkillCategorySlug;
+  engine?: GameEngineTag;
+  modality?: AiModality;
+  search?: string;
+  includeDrafts?: boolean;
+}
+
+export async function listSkills(
+  d1: D1Database,
+  filter: ListSkillsFilter = {},
+): Promise<SkillDefinition[]> {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (!filter.includeDrafts) {
+    conditions.push("s.status = 'published'");
+  }
+  if (filter.category) {
+    conditions.push('c.slug = ?');
+    params.push(filter.category);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const query = `
+    SELECT s.*, c.slug AS category_slug
+    FROM skills s
+    JOIN categories c ON c.id = s.category_id
+    ${whereClause}
+    ORDER BY COALESCE(s.featured_rank, 9999) ASC, s.install_count DESC, s.updated_at DESC
+  `;
+
+  const { results: skillRows } = await d1
+    .prepare(query)
+    .bind(...params)
+    .all<RawSkillRow>();
+
+  if (skillRows.length === 0) {
+    return [];
+  }
+
+  const { results: translationRows } = await d1
+    .prepare('SELECT * FROM skill_translations')
+    .all<RawTranslationRow>();
+  const { results: fileRows } = await d1.prepare('SELECT * FROM skill_files').all<RawFileRow>();
+
+  let hydrated = hydrateSkills(skillRows, translationRows, fileRows);
+
+  if (filter.engine) {
+    const targetEngine = filter.engine;
+    hydrated = hydrated.filter((s) => s.engines.includes(targetEngine));
+  }
+  if (filter.modality) {
+    const targetModality = filter.modality;
+    hydrated = hydrated.filter((s) => s.modalities.includes(targetModality));
+  }
+  if (filter.search?.trim()) {
+    const keyword = filter.search.trim().toLowerCase();
+    hydrated = hydrated.filter(
+      (s) =>
+        s.slug.includes(keyword) ||
+        s.translations.en.title.toLowerCase().includes(keyword) ||
+        s.translations.en.summary.toLowerCase().includes(keyword) ||
+        s.translations.zh.title.toLowerCase().includes(keyword) ||
+        s.translations.zh.summary.toLowerCase().includes(keyword),
+    );
+  }
+
+  return hydrated;
+}
+
+export async function getSkillBySlug(
+  d1: D1Database,
+  slug: string,
+  includeDrafts = false,
+): Promise<SkillDefinition | null> {
+  const statusSql = includeDrafts ? '' : "AND s.status = 'published'";
+  const row = await d1
+    .prepare(
+      `SELECT s.*, c.slug AS category_slug
+       FROM skills s
+       JOIN categories c ON c.id = s.category_id
+       WHERE s.slug = ? ${statusSql}`,
+    )
+    .bind(slug)
+    .first<RawSkillRow>();
+
+  if (!row) {
+    return null;
+  }
+
+  const { results: trans } = await d1
+    .prepare('SELECT * FROM skill_translations WHERE skill_id = ?')
+    .bind(row.id)
+    .all<RawTranslationRow>();
+  const { results: files } = await d1
+    .prepare('SELECT * FROM skill_files WHERE skill_id = ?')
+    .bind(row.id)
+    .all<RawFileRow>();
+
+  return hydrateSkills([row], trans, files)[0] ?? null;
+}
+
+export async function ensureCategoriesSeeded(d1: D1Database): Promise<void> {
+  const statements = SKILL_CATEGORIES.map((slug, index) => {
+    const meta = CATEGORY_METADATA[slug];
+    return d1
+      .prepare(
+        `INSERT INTO categories (id, slug, slot_code, sort_order, label_en, label_zh, tagline_en, tagline_zh)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(slug) DO UPDATE SET
+           slot_code = excluded.slot_code,
+           sort_order = excluded.sort_order,
+           label_en = excluded.label_en,
+           label_zh = excluded.label_zh,
+           tagline_en = excluded.tagline_en,
+           tagline_zh = excluded.tagline_zh`,
+      )
+      .bind(
+        `cat_${slug}`,
+        slug,
+        meta.slotCode,
+        index + 1,
+        meta.label.en,
+        meta.label.zh,
+        meta.tagline.en,
+        meta.tagline.zh,
+      );
+  });
+
+  await d1.batch(statements);
+}
+
+export async function upsertSkillDefinition(
+  d1: D1Database,
+  skill: SkillDefinition,
+  nowMs = Date.now(),
+): Promise<void> {
+  await ensureCategoriesSeeded(d1);
+  const categoryId = `cat_${skill.category}`;
+
+  const statements: D1PreparedStatement[] = [
+    d1
+      .prepare(
+        `INSERT INTO skills (
+          id, slug, category_id, status, version, engines_json, modalities_json,
+          stat_token_efficiency, stat_autonomy, stat_complexity,
+          playground_cost_mana, playground_model_class, featured_rank, install_count,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(slug) DO UPDATE SET
+          category_id = excluded.category_id,
+          status = excluded.status,
+          version = excluded.version,
+          engines_json = excluded.engines_json,
+          modalities_json = excluded.modalities_json,
+          stat_token_efficiency = excluded.stat_token_efficiency,
+          stat_autonomy = excluded.stat_autonomy,
+          stat_complexity = excluded.stat_complexity,
+          playground_cost_mana = excluded.playground_cost_mana,
+          playground_model_class = excluded.playground_model_class,
+          featured_rank = excluded.featured_rank,
+          updated_at = excluded.updated_at`,
+      )
+      .bind(
+        skill.id,
+        skill.slug,
+        categoryId,
+        skill.status,
+        skill.version,
+        JSON.stringify(skill.engines),
+        JSON.stringify(skill.modalities),
+        skill.stats.tokenEfficiency,
+        skill.stats.autonomy,
+        skill.stats.complexity,
+        skill.playgroundCostMana,
+        skill.playgroundModelClass,
+        skill.featuredRank,
+        skill.installCount,
+        nowMs,
+        nowMs,
+      ),
+  ];
+
+  const storedRow = await d1
+    .prepare('SELECT id FROM skills WHERE slug = ?')
+    .bind(skill.slug)
+    .first<{ id: string }>();
+  const effectiveSkillId = storedRow?.id ?? skill.id;
+
+  for (const locale of ['en', 'zh'] as const) {
+    const tr = skill.translations[locale];
+    statements.push(
+      d1
+        .prepare(
+          `INSERT INTO skill_translations (
+            id, skill_id, locale, title, summary, skill_markdown,
+            playground_prompt_template, playground_input_label, playground_default_input,
+            seo_title, seo_description
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(skill_id, locale) DO UPDATE SET
+            title = excluded.title,
+            summary = excluded.summary,
+            skill_markdown = excluded.skill_markdown,
+            playground_prompt_template = excluded.playground_prompt_template,
+            playground_input_label = excluded.playground_input_label,
+            playground_default_input = excluded.playground_default_input,
+            seo_title = excluded.seo_title,
+            seo_description = excluded.seo_description`,
+        )
+        .bind(
+          `tr_${effectiveSkillId}_${locale}`,
+          effectiveSkillId,
+          locale,
+          tr.title,
+          tr.summary,
+          tr.skillMarkdown,
+          tr.playgroundPromptTemplate,
+          tr.playgroundInputLabel,
+          tr.playgroundDefaultInput,
+          tr.seoTitle,
+          tr.seoDescription,
+        ),
+    );
+  }
+
+  statements.push(d1.prepare('DELETE FROM skill_files WHERE skill_id = ?').bind(effectiveSkillId));
+  for (const file of skill.files) {
+    statements.push(
+      d1
+        .prepare('INSERT INTO skill_files (id, skill_id, path, kind, content) VALUES (?, ?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), effectiveSkillId, file.path, file.kind, file.content),
+    );
+  }
+
+  await d1.batch(statements);
+}
+
+export async function incrementSkillInstallCount(d1: D1Database, slug: string): Promise<void> {
+  await d1
+    .prepare('UPDATE skills SET install_count = install_count + 1 WHERE slug = ?')
+    .bind(slug)
+    .run();
+}
