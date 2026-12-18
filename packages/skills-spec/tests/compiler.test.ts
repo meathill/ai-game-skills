@@ -102,4 +102,23 @@ describe('@aigameskills/skills-spec compiler', () => {
     expect(skillMd?.content).toContain('BYOK Configuration (Manual Mode)');
     expect(scriptFile?.content).toContain('BYOK mode requires OPENAI_API_KEY or GEMINI_API_KEY');
   });
+
+  it('emits optional attribution frontmatter and validates sourceUrl scheme', () => {
+    const withAttribution = {
+      ...createSampleSkill(),
+      authorName: 'Cayden (@Cayden970207)',
+      sourceUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft',
+      license: 'MIT',
+    };
+    expect(validateSkillDefinition(withAttribution)).toEqual([]);
+    const compiled = compileSkillBundle(withAttribution, { mode: 'hosted', locale: 'en' });
+    expect(compiled.files[0]?.content).toContain('author: "Cayden (@Cayden970207)"');
+    expect(compiled.files[0]?.content).toContain(
+      'source: "https://github.com/cayden970207/nb3-pixel-scene-craft"',
+    );
+    expect(compiled.files[0]?.content).toContain('license: "MIT"');
+
+    const badUrl = { ...createSampleSkill(), sourceUrl: 'javascript:alert(1)' };
+    expect(validateSkillDefinition(badUrl).some((e) => e.includes('Invalid sourceUrl'))).toBe(true);
+  });
 });

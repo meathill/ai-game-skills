@@ -1,11 +1,13 @@
 import type { SkillDefinition } from '@aigameskills/skills-spec';
 import { ensureCategoriesSeeded, upsertSkillDefinition } from '../repository.ts';
+import { COMMUNITY_VISUALS_SKILLS } from './skills-community-visuals.ts';
 import { NARRATIVE_AND_ENGINE_SKILLS } from './skills-narrative-engines.ts';
 import { ROGUELIKE_AND_BALANCE_SKILLS } from './skills-roguelike-balance.ts';
 import { VISUALS_AND_AUDIO_SKILLS } from './skills-visuals-audio.ts';
 
 export const SEED_SKILLS: SkillDefinition[] = [
   ...VISUALS_AND_AUDIO_SKILLS,
+  ...COMMUNITY_VISUALS_SKILLS,
   ...ROGUELIKE_AND_BALANCE_SKILLS,
   ...NARRATIVE_AND_ENGINE_SKILLS,
 ];

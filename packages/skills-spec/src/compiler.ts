@@ -36,6 +36,13 @@ export function validateSkillDefinition(skill: SkillDefinition): string[] {
     }
   }
 
+  if (skill.sourceUrl?.trim()) {
+    const trimmedUrl = skill.sourceUrl.trim();
+    if (!trimmedUrl.startsWith('https://') && !trimmedUrl.startsWith('http://')) {
+      errors.push(`Invalid sourceUrl (must start with http:// or https://): "${trimmedUrl}"`);
+    }
+  }
+
   for (const locale of ['en', 'zh'] as const) {
     const content = skill.translations[locale];
     if (!content?.title.trim() || !content.skillMarkdown.trim()) {
@@ -65,6 +72,9 @@ export function buildSkillMarkdownDocument(
     `engines: [${skill.engines.join(', ')}]`,
     `modalities: [${skill.modalities.join(', ')}]`,
     `homepage: "https://aigameskills.com/skills/${skill.slug}"`,
+    ...(skill.authorName?.trim() ? [`author: "${escapeYamlDoubleQuoted(skill.authorName)}"`] : []),
+    ...(skill.sourceUrl?.trim() ? [`source: "${escapeYamlDoubleQuoted(skill.sourceUrl)}"`] : []),
+    ...(skill.license?.trim() ? [`license: "${escapeYamlDoubleQuoted(skill.license)}"`] : []),
     '---',
     '',
   ];

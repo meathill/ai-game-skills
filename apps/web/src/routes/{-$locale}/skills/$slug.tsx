@@ -1,11 +1,14 @@
 import { CATEGORY_METADATA } from '@aigameskills/skills-spec';
 import {
   ArrowLeftIcon,
+  ArrowSquareOutIcon,
   CheckIcon,
   CopyIcon,
   DownloadSimpleIcon,
   FileCodeIcon,
+  ScalesIcon,
   TerminalWindowIcon,
+  UserIcon,
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -44,6 +47,10 @@ function SkillDetailPage() {
   const localized = skill.translations[locale];
   const categoryMeta = CATEGORY_METADATA[skill.category];
   const installCmd = `npx aigameskills add ${skill.slug}`;
+  const hasAttribution = Boolean(skill.authorName || skill.sourceUrl || skill.license);
+  const sourceLabel = skill.sourceUrl
+    ? skill.sourceUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+    : '';
 
   function handleCopyInstall() {
     void navigator.clipboard.writeText(installCmd);
@@ -107,6 +114,38 @@ function SkillDetailPage() {
               </span>
             ))}
           </div>
+
+          {hasAttribution && (
+            <div className="flex flex-wrap items-center gap-3 border-2 border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-4 py-2.5 text-xs">
+              {skill.authorName && (
+                <span className="ags-font-hud inline-flex items-center gap-1.5 font-bold">
+                  <UserIcon size={14} weight="bold" />
+                  <span>
+                    {locale === 'zh' ? '作者' : 'AUTHOR'}: {skill.authorName}
+                  </span>
+                </span>
+              )}
+              {skill.license && (
+                <span className="ags-font-hud inline-flex items-center gap-1.5 border border-[var(--ags-ink)] bg-[var(--ags-surface)] px-2 py-0.5 font-bold">
+                  <ScalesIcon size={14} weight="bold" />
+                  <span>
+                    {locale === 'zh' ? '协议' : 'LICENSE'}: {skill.license}
+                  </span>
+                </span>
+              )}
+              {skill.sourceUrl && (
+                <a
+                  href={skill.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ags-font-mono inline-flex items-center gap-1 font-semibold underline hover:text-[var(--ags-coin-amber)]"
+                >
+                  <ArrowSquareOutIcon size={14} weight="bold" />
+                  <span>{locale === 'zh' ? `开源仓库 · ${sourceLabel}` : sourceLabel}</span>
+                </a>
+              )}
+            </div>
+          )}
 
           {/* CLI Install Bar + BYOK Download */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -172,14 +211,21 @@ function SkillDetailPage() {
                 BUNDLED SCRIPTS &amp; REFERENCES ({skill.files.length})
               </h3>
               {skill.files.map((file) => (
-                <div key={file.path} className="border-2 border-[var(--ags-ink)]">
-                  <div className="ags-font-mono border-b border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-3 py-1.5 text-xs font-bold">
-                    {file.path}
-                  </div>
-                  <pre className="ags-font-mono overflow-x-auto bg-[var(--ags-crt-bg)] p-3.5 text-xs text-[var(--ags-crt-fg)]">
+                <details
+                  key={file.path}
+                  open={skill.files.length <= 3}
+                  className="border-2 border-[var(--ags-ink)]"
+                >
+                  <summary className="ags-font-mono flex cursor-pointer items-center justify-between gap-2 bg-[var(--ags-surface-muted)] px-3 py-2 text-xs font-bold hover:bg-[var(--ags-coin-amber)]/30">
+                    <span>{file.path}</span>
+                    <span className="ags-font-hud uppercase text-[10px] opacity-80">
+                      {file.kind} · {(file.content.length / 1024).toFixed(1)} KB
+                    </span>
+                  </summary>
+                  <pre className="ags-font-mono max-h-[420px] overflow-auto border-t border-[var(--ags-ink)] bg-[var(--ags-crt-bg)] p-3.5 text-xs text-[var(--ags-crt-fg)]">
                     {file.content}
                   </pre>
-                </div>
+                </details>
               ))}
             </section>
           )}
