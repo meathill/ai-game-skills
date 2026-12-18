@@ -1,4 +1,4 @@
-import { validateSkillDefinition } from '@aigameskills/skills-spec';
+import { compileSkillBundle, validateSkillDefinition } from '@aigameskills/skills-spec';
 import { describe, expect, it } from 'vitest';
 import {
   ensureUserWallet,
@@ -11,6 +11,7 @@ import {
   seedDatabase,
   settleMana,
 } from '../src/index.ts';
+import { buildIdempotentSkillUpsertSql } from '../src/seed/export-upsert-sql.ts';
 import { createInMemoryD1 } from './d1-mock.ts';
 
 async function insertTestUser(d1: D1Database, userId: string): Promise<void> {
@@ -24,21 +25,56 @@ async function insertTestUser(d1: D1Database, userId: string): Promise<void> {
 }
 
 describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
-  it('validates all 15 pre-built game dev skills and seeds D1 cleanly', async () => {
-    expect(SEED_SKILLS).toHaveLength(15);
+  it('validates all pre-built and community game dev skills and seeds D1 cleanly', async () => {
+    expect(SEED_SKILLS.length).toBeGreaterThanOrEqual(16);
     for (const skill of SEED_SKILLS) {
       expect(validateSkillDefinition(skill)).toEqual([]);
     }
 
     const d1 = createInMemoryD1();
     const count = await seedDatabase(d1);
-    expect(count).toBe(15);
+    expect(count).toBe(SEED_SKILLS.length);
 
     const roguelikeSkills = await listSkills(d1, { category: 'roguelike' });
     expect(roguelikeSkills).toHaveLength(2);
 
     const godotSkill = await getSkillBySlug(d1, 'godot4-gdscript-idioms');
     expect(godotSkill?.translations.zh.title).toContain('Godot 4.x');
+
+    const nb3Skill = await getSkillBySlug(d1, 'nb3-pixel-scene-craft');
+    expect(nb3Skill).not.toBeNull();
+    expect(nb3Skill?.authorName).toBe('Cayden (@Cayden970207)');
+    expect(nb3Skill?.sourceUrl).toBe('https://github.com/cayden970207/nb3-pixel-scene-craft');
+    expect(nb3Skill?.license).toBe('MIT');
+    expect(nb3Skill?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
+    expect(nb3Skill?.translations.zh.title).toContain('NB3 等距像素场景工坊');
+    expect(nb3Skill?.files).toHaveLength(16);
+    expect(nb3Skill?.files.filter((f) => f.kind === 'reference')).toHaveLength(6);
+    expect(nb3Skill?.files.filter((f) => f.kind === 'script')).toHaveLength(9);
+    expect(nb3Skill?.files.filter((f) => f.kind === 'template')).toHaveLength(1);
+
+    if (nb3Skill) {
+      const bundle = compileSkillBundle(nb3Skill, { mode: 'byok', locale: 'en' });
+      expect(bundle.files).toHaveLength(17);
+      expect(bundle.files[0]?.content).toContain('author: "Cayden (@Cayden970207)"');
+      expect(bundle.files[0]?.content).toContain('license: "MIT"');
+    }
+  });
+
+  it('generates idempotent upsert SQL that safely syncs a single skill to D1 repeatedly', async () => {
+    const nb3 = SEED_SKILLS.find((s) => s.slug === 'nb3-pixel-scene-craft');
+    expect(nb3).toBeDefined();
+    if (!nb3) return;
+
+    const d1 = createInMemoryD1();
+    const sql = buildIdempotentSkillUpsertSql([nb3], 1_760_000_000_000);
+    await d1.exec(sql);
+    await d1.exec(sql);
+
+    const hydrated = await getSkillBySlug(d1, 'nb3-pixel-scene-craft');
+    expect(hydrated?.slug).toBe('nb3-pixel-scene-craft');
+    expect(hydrated?.authorName).toBe('Cayden (@Cayden970207)');
+    expect(hydrated?.files).toHaveLength(16);
   });
 
   it('spends active subscription Mana first, then spills over into permanent top-up Mana', async () => {

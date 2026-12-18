@@ -69,6 +69,9 @@ export interface SkillDefinition {
   playgroundModelClass: 'llm' | 'image' | 'audio' | 'video';
   featuredRank: number | null;
   installCount: number;
+  authorName?: string | null;
+  sourceUrl?: string | null;
+  license?: string | null;
   translations: Record<SupportedLocale, SkillLocalizedContent>;
   files: SkillFileAsset[];
 }

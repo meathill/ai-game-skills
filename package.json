@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r typecheck",
     "format": "biome format --write .",
-    "check": "biome check --write ."
+    "check": "biome check --write .",
+    "db:sync-sql": "node packages/db/src/seed/export-upsert-sql.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

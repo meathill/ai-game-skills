@@ -31,6 +31,9 @@ function createBlankSkill(): SkillDefinition {
     playgroundModelClass: 'llm',
     featuredRank: null,
     installCount: 0,
+    authorName: null,
+    sourceUrl: null,
+    license: null,
     translations: {
       en: {
         locale: 'en',
@@ -203,6 +206,27 @@ function AdminSkillEditorPage() {
               <option value="archived">archived</option>
             </select>
           </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Input
+            label="Author (Optional)"
+            placeholder="e.g. Cayden (@Cayden970207)"
+            value={draft.authorName ?? ''}
+            onChange={(e) => setDraft({ ...draft, authorName: e.target.value || null })}
+          />
+          <Input
+            label="Upstream Source URL (Optional)"
+            placeholder="https://github.com/owner/repo"
+            value={draft.sourceUrl ?? ''}
+            onChange={(e) => setDraft({ ...draft, sourceUrl: e.target.value || null })}
+          />
+          <Input
+            label="License (Optional)"
+            placeholder="e.g. MIT"
+            value={draft.license ?? ''}
+            onChange={(e) => setDraft({ ...draft, license: e.target.value || null })}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

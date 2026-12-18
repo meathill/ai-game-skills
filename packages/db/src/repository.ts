@@ -25,6 +25,9 @@ interface RawSkillRow {
   playground_model_class: 'llm' | 'image' | 'audio' | 'video';
   featured_rank: number | null;
   install_count: number;
+  author_name: string | null;
+  source_url: string | null;
+  license: string | null;
 }
 
 interface RawTranslationRow {
@@ -111,6 +114,9 @@ function hydrateSkills(
       playgroundModelClass: row.playground_model_class,
       featuredRank: row.featured_rank,
       installCount: row.install_count,
+      authorName: row.author_name ?? null,
+      sourceUrl: row.source_url ?? null,
+      license: row.license ?? null,
       translations: {
         en: fallbackEn,
         zh: fallbackZh,
@@ -268,8 +274,9 @@ export async function upsertSkillDefinition(
           id, slug, category_id, status, version, engines_json, modalities_json,
           stat_token_efficiency, stat_autonomy, stat_complexity,
           playground_cost_mana, playground_model_class, featured_rank, install_count,
+          author_name, source_url, license,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET
           category_id = excluded.category_id,
           status = excluded.status,
@@ -282,6 +289,9 @@ export async function upsertSkillDefinition(
           playground_cost_mana = excluded.playground_cost_mana,
           playground_model_class = excluded.playground_model_class,
           featured_rank = excluded.featured_rank,
+          author_name = excluded.author_name,
+          source_url = excluded.source_url,
+          license = excluded.license,
           updated_at = excluded.updated_at`,
       )
       .bind(
@@ -299,6 +309,9 @@ export async function upsertSkillDefinition(
         skill.playgroundModelClass,
         skill.featuredRank,
         skill.installCount,
+        skill.authorName?.trim() || null,
+        skill.sourceUrl?.trim() || null,
+        skill.license?.trim() || null,
         nowMs,
         nowMs,
       ),

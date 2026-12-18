@@ -1,13 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const INITIAL_MIGRATION_SQL = readFileSync(
-  resolve(currentDir, '../migrations/0001_initial.sql'),
-  'utf8',
-);
+const MIGRATIONS_DIR = resolve(currentDir, '../migrations');
+const MIGRATION_SQL_LIST = readdirSync(MIGRATIONS_DIR)
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .map((name) => readFileSync(resolve(MIGRATIONS_DIR, name), 'utf8'));
 
 class BoundStatement {
   readonly db: DatabaseSync;
@@ -82,7 +83,9 @@ class BoundStatement {
 export function createInMemoryD1(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
-  sqlite.exec(INITIAL_MIGRATION_SQL);
+  for (const sql of MIGRATION_SQL_LIST) {
+    sqlite.exec(sql);
+  }
 
   const adapter = {
     prepare(query: string): D1PreparedStatement {
