@@ -1,4 +1,4 @@
-From 261f52b9bf1ff046274ca5eef49303fb9c3c7962 Mon Sep 17 00:00:00 2001
+From 6cca8d0604781bf2e35a3719bacd45eb55749bd1 Mon Sep 17 00:00:00 2001
 From: meathill <meathill@gmail.com>
 Date: Sat, 19 Dec 2026 10:20:39 +0800
 Subject: [PATCH 2/3] fix(domino_v52): preserve immutable external locked

@@ -2,9 +2,9 @@
   "slug": "nb3-pixel-scene-craft",
   "repo": "cayden970207/nb3-pixel-scene-craft",
   "branch": "main",
-  "commit": "37dfea47b0590c6a65ceeba2c266a9c8be0c6517",
+  "commit": "c5da87229702036492d5e3a6bd94b1c096e97d93",
   "prUrl": "https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2",
-  "syncedAt": 1797646845798,
+  "syncedAt": 1797697380620,
   "assetFile": "packages/db/src/seed/assets/nb3-pixel-scene-craft-files.ts",
   "exportName": "NB3_PIXEL_SCENE_CRAFT_FILES",
   "fileMappings": [

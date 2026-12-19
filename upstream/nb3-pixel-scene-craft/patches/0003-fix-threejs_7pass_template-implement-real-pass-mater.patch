@@ -1,4 +1,4 @@
-From da202bee24fe8b8d45191331289f2a948604da57 Mon Sep 17 00:00:00 2001
+From 20a8f2916d20b872932cdd2e7bdb2840ba13ecb2 Mon Sep 17 00:00:00 2001
 From: meathill <meathill@gmail.com>
 Date: Sat, 19 Dec 2026 10:20:39 +0800
 Subject: [PATCH 3/3] fix(threejs_7pass_template): implement real pass material

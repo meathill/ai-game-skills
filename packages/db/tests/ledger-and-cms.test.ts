@@ -46,12 +46,12 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(nb3Skill?.authorName).toBe('Cayden (@Cayden970207)');
     expect(nb3Skill?.sourceUrl).toBe('https://github.com/cayden970207/nb3-pixel-scene-craft');
     expect(nb3Skill?.license).toBe('MIT');
-    expect(nb3Skill?.upstreamCommit).toBe('37dfea47b0590c6a65ceeba2c266a9c8be0c6517');
+    expect(nb3Skill?.upstreamCommit).toBe('c5da87229702036492d5e3a6bd94b1c096e97d93');
     expect(nb3Skill?.upstreamBranch).toBe('main');
     expect(nb3Skill?.upstreamPrUrl).toBe(
       'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
     );
-    expect(nb3Skill?.upstreamSyncedAt).toBe(1797646845798);
+    expect(nb3Skill?.upstreamSyncedAt).toBe(1797697380620);
     expect(nb3Skill?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
     expect(nb3Skill?.translations.zh.title).toContain('NB3 等距像素场景工坊');
     expect(nb3Skill?.files).toHaveLength(17);
@@ -90,7 +90,7 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
       expect(bundle.files[0]?.content).toContain('author: "Cayden (@Cayden970207)"');
       expect(bundle.files[0]?.content).toContain('license: "MIT"');
       expect(bundle.files[0]?.content).toContain(
-        'upstream_commit: "37dfea47b0590c6a65ceeba2c266a9c8be0c6517"',
+        'upstream_commit: "c5da87229702036492d5e3a6bd94b1c096e97d93"',
       );
     }
   });
@@ -152,7 +152,7 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(overwrittenNb3?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
     expect(overwrittenNb3?.files).toHaveLength(17);
     expect(overwrittenNb3?.files.some((f) => f.path === 'LICENSE')).toBe(true);
-    expect(overwrittenNb3?.upstreamCommit).toBe('37dfea47b0590c6a65ceeba2c266a9c8be0c6517');
+    expect(overwrittenNb3?.upstreamCommit).toBe('c5da87229702036492d5e3a6bd94b1c096e97d93');
     expect(overwrittenNb3?.upstreamPrUrl).toBe(
       'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
     );
