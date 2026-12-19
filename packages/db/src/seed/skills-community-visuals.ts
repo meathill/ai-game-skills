@@ -22,6 +22,10 @@ export const COMMUNITY_VISUALS_SKILLS: SkillDefinition[] = [
     authorName: 'Cayden (@Cayden970207)',
     sourceUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft',
     license: 'MIT',
+    upstreamCommit: '37dfea47b0590c6a65ceeba2c266a9c8be0c6517',
+    upstreamBranch: 'main',
+    upstreamPrUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
+    upstreamSyncedAt: 1797646845798,
     translations: {
       en: {
         locale: 'en',

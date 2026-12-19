@@ -12,6 +12,7 @@ import {
 
 const DEFAULT_API_BASE_URL = 'https://aigameskills.com/api/v1';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const COMMIT_HASH_PATTERN = /^[0-9a-f]{7,40}$/i;
 const ENDPOINT_PLACEHOLDER = '// __AGS_RUNTIME_CONFIG__';
 
 export function validateSkillDefinition(skill: SkillDefinition): string[] {
@@ -41,6 +42,16 @@ export function validateSkillDefinition(skill: SkillDefinition): string[] {
     if (!trimmedUrl.startsWith('https://') && !trimmedUrl.startsWith('http://')) {
       errors.push(`Invalid sourceUrl (must start with http:// or https://): "${trimmedUrl}"`);
     }
+  }
+
+  if (skill.upstreamPrUrl?.trim()) {
+    const trimmedPrUrl = skill.upstreamPrUrl.trim();
+    if (!trimmedPrUrl.startsWith('https://') && !trimmedPrUrl.startsWith('http://')) {
+      errors.push(`Invalid upstreamPrUrl (must start with http:// or https://): "${trimmedPrUrl}"`);
+    }
+  }
+  if (skill.upstreamCommit?.trim() && !COMMIT_HASH_PATTERN.test(skill.upstreamCommit.trim())) {
+    errors.push(`Invalid upstreamCommit (expected 7-40 hex chars): "${skill.upstreamCommit}"`);
   }
 
   for (const locale of ['en', 'zh'] as const) {
@@ -75,6 +86,9 @@ export function buildSkillMarkdownDocument(
     ...(skill.authorName?.trim() ? [`author: "${escapeYamlDoubleQuoted(skill.authorName)}"`] : []),
     ...(skill.sourceUrl?.trim() ? [`source: "${escapeYamlDoubleQuoted(skill.sourceUrl)}"`] : []),
     ...(skill.license?.trim() ? [`license: "${escapeYamlDoubleQuoted(skill.license)}"`] : []),
+    ...(skill.upstreamCommit?.trim()
+      ? [`upstream_commit: "${escapeYamlDoubleQuoted(skill.upstreamCommit)}"`]
+      : []),
     '---',
     '',
   ];

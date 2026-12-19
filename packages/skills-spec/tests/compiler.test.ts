@@ -109,6 +109,9 @@ describe('@aigameskills/skills-spec compiler', () => {
       authorName: 'Cayden (@Cayden970207)',
       sourceUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft',
       license: 'MIT',
+      upstreamCommit: '37dfea47b0590c6a65ceeba2c266a9c8be0c6517',
+      upstreamBranch: 'main',
+      upstreamPrUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
     };
     expect(validateSkillDefinition(withAttribution)).toEqual([]);
     const compiled = compileSkillBundle(withAttribution, { mode: 'hosted', locale: 'en' });
@@ -117,8 +120,21 @@ describe('@aigameskills/skills-spec compiler', () => {
       'source: "https://github.com/cayden970207/nb3-pixel-scene-craft"',
     );
     expect(compiled.files[0]?.content).toContain('license: "MIT"');
+    expect(compiled.files[0]?.content).toContain(
+      'upstream_commit: "37dfea47b0590c6a65ceeba2c266a9c8be0c6517"',
+    );
 
     const badUrl = { ...createSampleSkill(), sourceUrl: 'javascript:alert(1)' };
     expect(validateSkillDefinition(badUrl).some((e) => e.includes('Invalid sourceUrl'))).toBe(true);
+
+    const badPrUrl = { ...createSampleSkill(), upstreamPrUrl: 'ftp://example.com/pr/1' };
+    expect(validateSkillDefinition(badPrUrl).some((e) => e.includes('Invalid upstreamPrUrl'))).toBe(
+      true,
+    );
+
+    const badCommit = { ...createSampleSkill(), upstreamCommit: 'not-a-sha!' };
+    expect(
+      validateSkillDefinition(badCommit).some((e) => e.includes('Invalid upstreamCommit')),
+    ).toBe(true);
   });
 });

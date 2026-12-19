@@ -72,6 +72,10 @@ export interface SkillDefinition {
   authorName?: string | null;
   sourceUrl?: string | null;
   license?: string | null;
+  upstreamCommit?: string | null;
+  upstreamBranch?: string | null;
+  upstreamPrUrl?: string | null;
+  upstreamSyncedAt?: number | null;
   translations: Record<SupportedLocale, SkillLocalizedContent>;
   files: SkillFileAsset[];
 }

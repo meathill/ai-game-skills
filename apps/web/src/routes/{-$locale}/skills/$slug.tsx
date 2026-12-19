@@ -6,6 +6,8 @@ import {
   CopyIcon,
   DownloadSimpleIcon,
   FileCodeIcon,
+  GitCommitIcon,
+  GitPullRequestIcon,
   ScalesIcon,
   TerminalWindowIcon,
   UserIcon,
@@ -47,10 +49,21 @@ function SkillDetailPage() {
   const localized = skill.translations[locale];
   const categoryMeta = CATEGORY_METADATA[skill.category];
   const installCmd = `npx aigameskills add ${skill.slug}`;
-  const hasAttribution = Boolean(skill.authorName || skill.sourceUrl || skill.license);
+  const hasAttribution = Boolean(
+    skill.authorName ||
+      skill.sourceUrl ||
+      skill.license ||
+      skill.upstreamCommit ||
+      skill.upstreamPrUrl,
+  );
   const sourceLabel = skill.sourceUrl
     ? skill.sourceUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
     : '';
+  const shortCommit = skill.upstreamCommit ? skill.upstreamCommit.slice(0, 7) : '';
+  const commitUrl =
+    skill.upstreamCommit && skill.sourceUrl?.startsWith('https://github.com/')
+      ? `${skill.sourceUrl.replace(/\/$/, '')}/commit/${skill.upstreamCommit}`
+      : null;
 
   function handleCopyInstall() {
     void navigator.clipboard.writeText(installCmd);
@@ -142,6 +155,38 @@ function SkillDetailPage() {
                 >
                   <ArrowSquareOutIcon size={14} weight="bold" />
                   <span>{locale === 'zh' ? `开源仓库 · ${sourceLabel}` : sourceLabel}</span>
+                </a>
+              )}
+              {shortCommit &&
+                (commitUrl ? (
+                  <a
+                    href={commitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ags-font-mono inline-flex items-center gap-1 border border-[var(--ags-ink)] bg-[var(--ags-surface)] px-2 py-0.5 font-semibold hover:bg-[var(--ags-coin-amber)]/30"
+                  >
+                    <GitCommitIcon size={14} weight="bold" />
+                    <span>
+                      {locale === 'zh' ? `同步提交 ${shortCommit}` : `SYNC ${shortCommit}`}
+                    </span>
+                  </a>
+                ) : (
+                  <span className="ags-font-mono inline-flex items-center gap-1 border border-[var(--ags-ink)] bg-[var(--ags-surface)] px-2 py-0.5 font-semibold">
+                    <GitCommitIcon size={14} weight="bold" />
+                    <span>
+                      {locale === 'zh' ? `同步提交 ${shortCommit}` : `SYNC ${shortCommit}`}
+                    </span>
+                  </span>
+                ))}
+              {skill.upstreamPrUrl && (
+                <a
+                  href={skill.upstreamPrUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ags-font-hud inline-flex items-center gap-1 border border-[var(--ags-ink)] bg-[var(--ags-mana-cyan)]/25 px-2 py-0.5 font-bold hover:bg-[var(--ags-coin-amber)]/40"
+                >
+                  <GitPullRequestIcon size={14} weight="bold" />
+                  <span>{locale === 'zh' ? '上游修复 PR' : 'UPSTREAM PR'}</span>
                 </a>
               )}
             </div>

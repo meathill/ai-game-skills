@@ -28,6 +28,10 @@ interface RawSkillRow {
   author_name: string | null;
   source_url: string | null;
   license: string | null;
+  upstream_commit: string | null;
+  upstream_branch: string | null;
+  upstream_pr_url: string | null;
+  upstream_synced_at: number | null;
 }
 
 interface RawTranslationRow {
@@ -117,6 +121,10 @@ function hydrateSkills(
       authorName: row.author_name ?? null,
       sourceUrl: row.source_url ?? null,
       license: row.license ?? null,
+      upstreamCommit: row.upstream_commit ?? null,
+      upstreamBranch: row.upstream_branch ?? null,
+      upstreamPrUrl: row.upstream_pr_url ?? null,
+      upstreamSyncedAt: row.upstream_synced_at ?? null,
       translations: {
         en: fallbackEn,
         zh: fallbackZh,
@@ -275,8 +283,9 @@ export async function upsertSkillDefinition(
           stat_token_efficiency, stat_autonomy, stat_complexity,
           playground_cost_mana, playground_model_class, featured_rank, install_count,
           author_name, source_url, license,
+          upstream_commit, upstream_branch, upstream_pr_url, upstream_synced_at,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET
           category_id = excluded.category_id,
           status = excluded.status,
@@ -292,6 +301,10 @@ export async function upsertSkillDefinition(
           author_name = excluded.author_name,
           source_url = excluded.source_url,
           license = excluded.license,
+          upstream_commit = excluded.upstream_commit,
+          upstream_branch = excluded.upstream_branch,
+          upstream_pr_url = excluded.upstream_pr_url,
+          upstream_synced_at = excluded.upstream_synced_at,
           updated_at = excluded.updated_at`,
       )
       .bind(
@@ -312,6 +325,10 @@ export async function upsertSkillDefinition(
         skill.authorName?.trim() || null,
         skill.sourceUrl?.trim() || null,
         skill.license?.trim() || null,
+        skill.upstreamCommit?.trim() || null,
+        skill.upstreamBranch?.trim() || null,
+        skill.upstreamPrUrl?.trim() || null,
+        skill.upstreamSyncedAt ?? null,
         nowMs,
         nowMs,
       ),

@@ -1,0 +1,158 @@
+From da202bee24fe8b8d45191331289f2a948604da57 Mon Sep 17 00:00:00 2001
+From: meathill <meathill@gmail.com>
+Date: Sat, 19 Dec 2026 10:20:39 +0800
+Subject: [PATCH 3/3] fix(threejs_7pass_template): implement real pass material
+ and shader overrides in setPass
+
+---
+ scripts/threejs_7pass_template.html | 124 ++++++++++++++++++++++++++++
+ 1 file changed, 124 insertions(+)
+
+diff --git a/scripts/threejs_7pass_template.html b/scripts/threejs_7pass_template.html
+index f0cd23a..aa884b0 100644
+--- a/scripts/threejs_7pass_template.html
++++ b/scripts/threejs_7pass_template.html
+@@ -70,6 +70,7 @@ const ground = new THREE.Mesh(
+   new THREE.MeshLambertMaterial({ color: 0x6f8745 })
+ );
+ ground.position.y = -0.25;
++ground.userData = { walkable: true, elevM: 0.0 };
+ scene.add(ground);
+ 
+ const creek = new THREE.Mesh(
+@@ -131,12 +132,135 @@ window.__GREYBOX_API__ = {
+   }),
+ };
+ 
++const originalBackground = scene.background ? scene.background.clone() : new THREE.Color(0x3a4a38);
++const originalMaterials = new Map();
++scene.traverse((obj) => {
++  if (obj.isMesh) {
++    originalMaterials.set(obj, obj.material);
++  }
++});
++
++const blackMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
++const passMaterialCache = new Map();
++
++function getWalkMaterial(elevM) {
++  const key = `walk:${Number(elevM || 0).toFixed(3)}`;
++  if (passMaterialCache.has(key)) return passMaterialCache.get(key);
++  const elevByte = Math.max(0, Math.min(255, Math.round((elevM || 0) * 32)));
++  const mat = new THREE.ShaderMaterial({
++    uniforms: {
++      uElevNorm: { value: elevByte / 255.0 },
++    },
++    vertexShader: `
++      varying vec3 vWorldNormal;
++      void main() {
++        vWorldNormal = normalize(mat3(modelMatrix) * normal);
++        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
++      }
++    `,
++    fragmentShader: `
++      uniform float uElevNorm;
++      varying vec3 vWorldNormal;
++      void main() {
++        // Only upward-facing walkable surfaces receive surface_id = 200; vertical retaining walls stay 0
++        if (vWorldNormal.y > 0.7) {
++          gl_FragColor = vec4(200.0 / 255.0, uElevNorm, 0.0, 1.0);
++        } else {
++          gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
++        }
++      }
++    `,
++  });
++  passMaterialCache.set(key, mat);
++  return mat;
++}
++
++function getDepth16Material(isXray) {
++  const key = `depth:${isXray ? 1 : 0}`;
++  if (passMaterialCache.has(key)) return passMaterialCache.get(key);
++  const mat = new THREE.ShaderMaterial({
++    uniforms: {
++      uNear: { value: camera.near },
++      uFar: { value: camera.far },
++      uOrthoPxPerM: { value: ORTHO_PX_PER_M },
++      uXray: { value: isXray ? 1.0 : 0.0 },
++    },
++    vertexShader: `
++      varying float vViewDepth;
++      void main() {
++        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
++        vViewDepth = -mvPos.z;
++        gl_Position = projectionMatrix * mvPos;
++      }
++    `,
++    fragmentShader: `
++      uniform float uNear;
++      uniform float uFar;
++      uniform float uOrthoPxPerM;
++      uniform float uXray;
++      varying float vViewDepth;
++      void main() {
++        float depthPx = clamp(floor((vViewDepth - uNear) * uOrthoPxPerM), 0.0, 65535.0);
++        float hi = floor(depthPx / 256.0);
++        float lo = mod(depthPx, 256.0);
++        float g = uXray > 0.5 ? (128.0 / 255.0) : 0.0;
++        gl_FragColor = vec4(hi / 255.0, g, lo / 255.0, 1.0);
++      }
++    `,
++  });
++  passMaterialCache.set(key, mat);
++  return mat;
++}
++
++function getWaterMaterial(waterZone) {
++  const zoneByte = Math.max(0, Math.min(255, Math.round(waterZone)));
++  const key = `water:${zoneByte}`;
++  if (passMaterialCache.has(key)) return passMaterialCache.get(key);
++  const mat = new THREE.MeshBasicMaterial({
++    color: new THREE.Color(zoneByte / 255.0, 0, 0),
++  });
++  passMaterialCache.set(key, mat);
++  return mat;
++}
++
+ window.setPass = (mode) => {
+   document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+   const el = document.getElementById(`btn-${mode}`);
+   if (el) el.classList.add('active');
++
++  if (mode === 'color') {
++    scene.background = originalBackground;
++    scene.traverse((obj) => {
++      if (obj.isMesh && originalMaterials.has(obj)) {
++        obj.material = originalMaterials.get(obj);
++      }
++    });
++  } else if (mode === 'walk') {
++    scene.background = new THREE.Color(0x000000);
++    scene.traverse((obj) => {
++      if (!obj.isMesh) return;
++      obj.material = obj.userData && obj.userData.walkable
++        ? getWalkMaterial(obj.userData.elevM || 0)
++        : blackMat;
++    });
++  } else if (mode === 'depth') {
++    scene.background = new THREE.Color(0x000000);
++    scene.traverse((obj) => {
++      if (!obj.isMesh) return;
++      obj.material = getDepth16Material(Boolean(obj.userData && obj.userData.xray));
++    });
++  } else if (mode === 'water') {
++    scene.background = new THREE.Color(0x000000);
++    scene.traverse((obj) => {
++      if (!obj.isMesh) return;
++      const zone = obj.userData && obj.userData.waterZone;
++      obj.material = zone > 0 ? getWaterMaterial(zone) : blackMat;
++    });
++  }
++
+   renderer.render(scene, camera);
+ };
++window.__GREYBOX_API__.setPass = window.setPass;
+ window.exportSceneMeta = () => {
+   console.log(JSON.stringify(window.__GREYBOX_API__.getSceneMeta(), null, 2));
+ };

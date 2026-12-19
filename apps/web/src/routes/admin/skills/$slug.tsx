@@ -34,6 +34,10 @@ function createBlankSkill(): SkillDefinition {
     authorName: null,
     sourceUrl: null,
     license: null,
+    upstreamCommit: null,
+    upstreamBranch: null,
+    upstreamPrUrl: null,
+    upstreamSyncedAt: null,
     translations: {
       en: {
         locale: 'en',
@@ -226,6 +230,27 @@ function AdminSkillEditorPage() {
             placeholder="e.g. MIT"
             value={draft.license ?? ''}
             onChange={(e) => setDraft({ ...draft, license: e.target.value || null })}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Input
+            label="Upstream Commit (Optional)"
+            placeholder="40-char git SHA"
+            value={draft.upstreamCommit ?? ''}
+            onChange={(e) => setDraft({ ...draft, upstreamCommit: e.target.value.trim() || null })}
+          />
+          <Input
+            label="Upstream Branch (Optional)"
+            placeholder="e.g. main"
+            value={draft.upstreamBranch ?? ''}
+            onChange={(e) => setDraft({ ...draft, upstreamBranch: e.target.value.trim() || null })}
+          />
+          <Input
+            label="Upstream PR URL (Optional)"
+            placeholder="https://github.com/owner/repo/pull/1"
+            value={draft.upstreamPrUrl ?? ''}
+            onChange={(e) => setDraft({ ...draft, upstreamPrUrl: e.target.value.trim() || null })}
           />
         </div>
 

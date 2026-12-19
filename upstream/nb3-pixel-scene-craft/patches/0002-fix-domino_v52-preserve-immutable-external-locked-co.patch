@@ -1,0 +1,111 @@
+From 261f52b9bf1ff046274ca5eef49303fb9c3c7962 Mon Sep 17 00:00:00 2001
+From: meathill <meathill@gmail.com>
+Date: Sat, 19 Dec 2026 10:20:39 +0800
+Subject: [PATCH 2/3] fix(domino_v52): preserve immutable external locked
+ corridor pixels in cmd_restitch
+
+---
+ scripts/domino_v52.py | 56 +++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 54 insertions(+), 2 deletions(-)
+
+diff --git a/scripts/domino_v52.py b/scripts/domino_v52.py
+index b250253..89828f4 100755
+--- a/scripts/domino_v52.py
++++ b/scripts/domino_v52.py
+@@ -262,6 +262,28 @@ def scan_straight_line_seams(im_path: Path, segment_len: int = 32, threshold: fl
+     }
+ 
+ 
++
++EXTERNAL_LOCK_MASK_NAME = "external_locked_mask.png"
++EXTERNAL_LOCK_CANVAS_NAME = "external_locked_canvas.png"
++
++
++def snapshot_external_lock_if_needed(out_dir: Path, plan: Dict) -> None:
++    """Persist any pre-populated cross-block locked corridor before the first tile commits."""
++    ext_mask_path = out_dir / EXTERNAL_LOCK_MASK_NAME
++    ext_canvas_path = out_dir / EXTERNAL_LOCK_CANVAS_NAME
++    if ext_mask_path.exists() and ext_canvas_path.exists():
++        return
++    if any(t.get("committed") for t in plan.get("tiles", [])):
++        return
++    locked_path = out_dir / "locked_mask.png"
++    canvas_path = out_dir / "working_canvas.png"
++    if not (locked_path.exists() and canvas_path.exists()):
++        return
++    locked_arr = np.array(Image.open(locked_path).convert("L"))
++    if np.any(locked_arr > 127):
++        Image.fromarray(locked_arr, "L").save(ext_mask_path)
++        Image.open(canvas_path).convert("RGB").save(ext_canvas_path)
++
+ def cmd_init(args: argparse.Namespace) -> None:
+     out_dir = Path(args.out).resolve()
+     out_dir.mkdir(parents=True, exist_ok=True)
+@@ -278,8 +300,23 @@ def cmd_init(args: argparse.Namespace) -> None:
+     base_im.save(base_path)
+ 
+     canvas = Image.new("RGB", (w, h), (0, 0, 0))
++    locked_mask = Image.new("L", (w, h), 0)
++    if getattr(args, "lock_canvas", None) and getattr(args, "lock_mask", None):
++        ext_canvas = Image.open(args.lock_canvas).convert("RGB")
++        ext_mask = Image.open(args.lock_mask).convert("L")
++        if ext_canvas.size != (w, h) or ext_mask.size != (w, h):
++            sys.exit(f"External lock canvas/mask size mismatch: expected {(w, h)}")
++        ext_canvas_arr = np.array(ext_canvas)
++        ext_mask_arr = np.array(ext_mask)
++        canvas_arr = np.array(canvas)
++        sel = ext_mask_arr > 127
++        canvas_arr[sel] = ext_canvas_arr[sel]
++        canvas = Image.fromarray(canvas_arr, "RGB")
++        locked_mask = Image.fromarray(ext_mask_arr, "L")
++        ext_canvas.save(out_dir / EXTERNAL_LOCK_CANVAS_NAME)
++        locked_mask.save(out_dir / EXTERNAL_LOCK_MASK_NAME)
+     canvas.save(out_dir / "working_canvas.png")
+-    Image.new("L", (w, h), 0).save(out_dir / "locked_mask.png")
++    locked_mask.save(out_dir / "locked_mask.png")
+ 
+     plan = {
+         "version": "5.2",
+@@ -299,7 +336,10 @@ def cmd_guide(args: argparse.Namespace) -> None:
+     if not tile:
+         sys.exit(f"Unknown tile: {args.tile}")
+ 
++    snapshot_external_lock_if_needed(out_dir, plan)
+     base = np.array(Image.open(out_dir / "base_guide.png").convert("RGB"))
++    snapshot_external_lock_if_needed(out_dir, plan)
++    snapshot_external_lock_if_needed(out_dir, plan)
+     canvas = np.array(Image.open(out_dir / "working_canvas.png").convert("RGB"))
+     locked = np.array(Image.open(out_dir / "locked_mask.png").convert("L")) > 127
+ 
+@@ -342,6 +382,7 @@ def cmd_commit(args: argparse.Namespace) -> None:
+     ext, phase_mad = extract_tile_256x144(Path(args.raw), method=extract_method)
+     ext_arr = np.array(ext)
+ 
++    snapshot_external_lock_if_needed(out_dir, plan)
+     canvas = np.array(Image.open(out_dir / "working_canvas.png").convert("RGB"))
+     locked = np.array(Image.open(out_dir / "locked_mask.png").convert("L")) > 127
+     ox, oy = tile["ox"], tile["oy"]
+@@ -453,11 +494,22 @@ def cmd_restitch(args: argparse.Namespace) -> None:
+                 final[oy : oy + TILE_H, :] = strip
+             cur_bot = oy + TILE_H
+ 
++    # Preserve immutable external cross-block locked corridor pixels verbatim
++    ext_mask_path = Path(args.lock_mask).resolve() if getattr(args, "lock_mask", None) else (out_dir / EXTERNAL_LOCK_MASK_NAME)
++    ext_canvas_path = Path(args.lock_canvas).resolve() if getattr(args, "lock_canvas", None) else (out_dir / EXTERNAL_LOCK_CANVAS_NAME)
++    preserved_px = 0
++    if ext_mask_path.exists() and ext_canvas_path.exists():
++        ext_mask = np.array(Image.open(ext_mask_path).convert("L")) > 127
++        ext_canvas = np.array(Image.open(ext_canvas_path).convert("RGB"))
++        if ext_mask.shape == (h, w) and ext_canvas.shape == (h, w, 3):
++            final[ext_mask] = ext_canvas[ext_mask]
++            preserved_px = int(np.sum(ext_mask))
++
+     out_path = Path(args.out).resolve()
+     out_path.parent.mkdir(parents=True, exist_ok=True)
+     Image.fromarray(final, "RGB").save(out_path)
+     max_mae = max(v_maes + h_maes) if (v_maes or h_maes) else 0.0
+-    print(f"[RESTITCH-V52] Saved {out_path} ({w}x{h}) | v_seams={v_maes} | h_seams={h_maes} | max_seam_mae={max_mae:.2f}")
++    print(f"[RESTITCH-V52] Saved {out_path} ({w}x{h}) | v_seams={v_maes} | h_seams={h_maes} | max_seam_mae={max_mae:.2f} | external_locked_px={preserved_px}")
+ 
+ 
+ def cmd_scan_seams(args: argparse.Namespace) -> None:

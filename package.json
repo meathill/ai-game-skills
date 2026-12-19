@@ -15,7 +15,12 @@
     "typecheck": "pnpm -r typecheck",
     "format": "biome format --write .",
     "check": "biome check --write .",
-    "db:sync-sql": "node packages/db/src/seed/export-upsert-sql.ts"
+    "db:sync-sql": "node packages/db/src/seed/export-upsert-sql.ts",
+    "upstream:check": "node scripts/upstream-sync.ts check",
+    "upstream:clone": "node scripts/upstream-sync.ts clone",
+    "upstream:rebase": "node scripts/upstream-sync.ts rebase",
+    "upstream:export-patches": "node scripts/upstream-sync.ts export-patches",
+    "upstream:rebuild-assets": "node scripts/upstream-sync.ts rebuild-assets"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
