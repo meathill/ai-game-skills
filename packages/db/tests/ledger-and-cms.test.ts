@@ -48,33 +48,78 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(nb3Skill?.license).toBe('MIT');
     expect(nb3Skill?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
     expect(nb3Skill?.translations.zh.title).toContain('NB3 等距像素场景工坊');
-    expect(nb3Skill?.files).toHaveLength(16);
-    expect(nb3Skill?.files.filter((f) => f.kind === 'reference')).toHaveLength(6);
+    expect(nb3Skill?.files).toHaveLength(17);
+    expect(nb3Skill?.files.some((f) => f.path === 'LICENSE' && f.kind === 'reference')).toBe(true);
+    expect(nb3Skill?.files.filter((f) => f.kind === 'reference')).toHaveLength(7);
     expect(nb3Skill?.files.filter((f) => f.kind === 'script')).toHaveLength(9);
     expect(nb3Skill?.files.filter((f) => f.kind === 'template')).toHaveLength(1);
 
     if (nb3Skill) {
       const bundle = compileSkillBundle(nb3Skill, { mode: 'byok', locale: 'en' });
-      expect(bundle.files).toHaveLength(17);
+      expect(bundle.files).toHaveLength(18);
+      expect(bundle.files.some((f) => f.path === 'LICENSE')).toBe(true);
       expect(bundle.files[0]?.content).toContain('author: "Cayden (@Cayden970207)"');
       expect(bundle.files[0]?.content).toContain('license: "MIT"');
     }
   });
 
-  it('generates idempotent upsert SQL that safely syncs a single skill to D1 repeatedly', async () => {
+  it('generates safe insert-missing-only SQL by default and supports explicit overwrite mode', async () => {
     const nb3 = SEED_SKILLS.find((s) => s.slug === 'nb3-pixel-scene-craft');
+    const godot = SEED_SKILLS.find((s) => s.slug === 'godot4-gdscript-idioms');
     expect(nb3).toBeDefined();
-    if (!nb3) return;
+    expect(godot).toBeDefined();
+    if (!nb3 || !godot) return;
 
     const d1 = createInMemoryD1();
-    const sql = buildIdempotentSkillUpsertSql([nb3], 1_760_000_000_000);
-    await d1.exec(sql);
-    await d1.exec(sql);
 
-    const hydrated = await getSkillBySlug(d1, 'nb3-pixel-scene-craft');
-    expect(hydrated?.slug).toBe('nb3-pixel-scene-craft');
-    expect(hydrated?.authorName).toBe('Cayden (@Cayden970207)');
-    expect(hydrated?.files).toHaveLength(16);
+    // 1. Seed only nb3 initially via default mode
+    const initialSql = buildIdempotentSkillUpsertSql([nb3], { nowMs: 1_760_000_000_000 });
+    await d1.exec(initialSql);
+
+    // Simulate manual/admin edits to nb3 metadata, translation, and files
+    await d1
+      .prepare("UPDATE skills SET version = '9.9.9-admin' WHERE slug = 'nb3-pixel-scene-craft'")
+      .run();
+    await d1
+      .prepare(
+        "UPDATE skill_translations SET title = 'Admin Custom Title' WHERE locale = 'en' AND skill_id = (SELECT id FROM skills WHERE slug = 'nb3-pixel-scene-craft')",
+      )
+      .run();
+    await d1
+      .prepare(
+        "DELETE FROM skill_files WHERE path = 'LICENSE' AND skill_id = (SELECT id FROM skills WHERE slug = 'nb3-pixel-scene-craft')",
+      )
+      .run();
+
+    // 2. Run default insert-missing-only sync for [nb3, godot]:
+    //    - nb3's manual edits MUST be preserved
+    //    - missing godot skill MUST be inserted
+    const defaultSyncSql = buildIdempotentSkillUpsertSql([nb3, godot], {
+      nowMs: 1_760_000_060_000,
+    });
+    await d1.exec(defaultSyncSql);
+
+    const preservedNb3 = await getSkillBySlug(d1, 'nb3-pixel-scene-craft');
+    expect(preservedNb3?.version).toBe('9.9.9-admin');
+    expect(preservedNb3?.translations.en.title).toBe('Admin Custom Title');
+    expect(preservedNb3?.files).toHaveLength(16);
+
+    const insertedGodot = await getSkillBySlug(d1, 'godot4-gdscript-idioms');
+    expect(insertedGodot?.slug).toBe('godot4-gdscript-idioms');
+
+    // 3. Run explicit --overwrite sync for [nb3]:
+    //    - nb3 version, translation, and all 17 files (including LICENSE) MUST be restored
+    const overwriteSql = buildIdempotentSkillUpsertSql([nb3], {
+      overwrite: true,
+      nowMs: 1_760_000_120_000,
+    });
+    await d1.exec(overwriteSql);
+
+    const overwrittenNb3 = await getSkillBySlug(d1, 'nb3-pixel-scene-craft');
+    expect(overwrittenNb3?.version).toBe('6.2.0');
+    expect(overwrittenNb3?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
+    expect(overwrittenNb3?.files).toHaveLength(17);
+    expect(overwrittenNb3?.files.some((f) => f.path === 'LICENSE')).toBe(true);
   });
 
   it('spends active subscription Mana first, then spills over into permanent top-up Mana', async () => {
