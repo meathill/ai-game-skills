@@ -11,6 +11,8 @@ import {
   seedDatabase,
   settleMana,
 } from '../src/index.ts';
+import { GAMEDEV_CRAFT_UPSTREAM_META } from '../src/seed/assets/gamedev-craft-files.ts';
+import { NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META } from '../src/seed/assets/nb3-pixel-scene-craft-files.ts';
 import { buildIdempotentSkillUpsertSql } from '../src/seed/export-upsert-sql.ts';
 import { createInMemoryD1 } from './d1-mock.ts';
 
@@ -46,12 +48,10 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(nb3Skill?.authorName).toBe('Cayden (@Cayden970207)');
     expect(nb3Skill?.sourceUrl).toBe('https://github.com/cayden970207/nb3-pixel-scene-craft');
     expect(nb3Skill?.license).toBe('MIT');
-    expect(nb3Skill?.upstreamCommit).toBe('c5da87229702036492d5e3a6bd94b1c096e97d93');
-    expect(nb3Skill?.upstreamBranch).toBe('main');
-    expect(nb3Skill?.upstreamPrUrl).toBe(
-      'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
-    );
-    expect(nb3Skill?.upstreamSyncedAt).toBe(1797697380620);
+    expect(nb3Skill?.upstreamCommit).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamCommit);
+    expect(nb3Skill?.upstreamBranch).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamBranch);
+    expect(nb3Skill?.upstreamPrUrl).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamPrUrl);
+    expect(nb3Skill?.upstreamSyncedAt).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamSyncedAt);
     expect(nb3Skill?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
     expect(nb3Skill?.translations.zh.title).toContain('NB3 等距像素场景工坊');
     expect(nb3Skill?.files).toHaveLength(17);
@@ -66,8 +66,8 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(gamedevCraft?.authorName).toBe('Nemanja Dragun (@nemanjadragun)');
     expect(gamedevCraft?.sourceUrl).toBe('https://github.com/ndragun92/gamedev-craft');
     expect(gamedevCraft?.license).toBe('MIT');
-    expect(gamedevCraft?.upstreamCommit).toBe('81f8576c1e7e24d97fc2ea39621a369d3888f760');
-    expect(gamedevCraft?.upstreamBranch).toBe('main');
+    expect(gamedevCraft?.upstreamCommit).toBe(GAMEDEV_CRAFT_UPSTREAM_META.upstreamCommit);
+    expect(gamedevCraft?.upstreamBranch).toBe(GAMEDEV_CRAFT_UPSTREAM_META.upstreamBranch);
     expect(gamedevCraft?.files).toHaveLength(26);
     expect(gamedevCraft?.files.some((f) => f.path === 'LICENSE' && f.kind === 'reference')).toBe(
       true,
@@ -79,7 +79,7 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
       const gdcBundle = compileSkillBundle(gamedevCraft, { mode: 'byok', locale: 'en' });
       expect(gdcBundle.files).toHaveLength(27);
       expect(gdcBundle.files[0]?.content).toContain(
-        'upstream_commit: "81f8576c1e7e24d97fc2ea39621a369d3888f760"',
+        `upstream_commit: "${GAMEDEV_CRAFT_UPSTREAM_META.upstreamCommit}"`,
       );
     }
 
@@ -90,7 +90,7 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
       expect(bundle.files[0]?.content).toContain('author: "Cayden (@Cayden970207)"');
       expect(bundle.files[0]?.content).toContain('license: "MIT"');
       expect(bundle.files[0]?.content).toContain(
-        'upstream_commit: "c5da87229702036492d5e3a6bd94b1c096e97d93"',
+        `upstream_commit: "${NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamCommit}"`,
       );
     }
   });
@@ -152,10 +152,8 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(overwrittenNb3?.translations.en.title).toContain('NB3 Isometric Pixel Scene Craft');
     expect(overwrittenNb3?.files).toHaveLength(17);
     expect(overwrittenNb3?.files.some((f) => f.path === 'LICENSE')).toBe(true);
-    expect(overwrittenNb3?.upstreamCommit).toBe('c5da87229702036492d5e3a6bd94b1c096e97d93');
-    expect(overwrittenNb3?.upstreamPrUrl).toBe(
-      'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
-    );
+    expect(overwrittenNb3?.upstreamCommit).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamCommit);
+    expect(overwrittenNb3?.upstreamPrUrl).toBe(NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META.upstreamPrUrl);
   });
 
   it('spends active subscription Mana first, then spills over into permanent top-up Mana', async () => {

@@ -30,6 +30,7 @@ interface UpstreamManifest {
   syncedAt: number;
   assetFile: string;
   exportName: string;
+  metaExportName?: string;
   fileMappings: FileMapping[];
 }
 
@@ -345,9 +346,31 @@ function handleRebuildAssets(flags: CliFlags): void {
     );
   }
 
+  const baseCommit =
+    tryRunCmd('git', ['merge-base', 'HEAD', `origin/${manifest.branch}`], repoDir).stdout ||
+    runCmd('git', ['rev-parse', 'HEAD'], repoDir);
+  if (manifest.commit !== baseCommit || !manifest.syncedAt) {
+    manifest.commit = baseCommit;
+    manifest.syncedAt = Date.now();
+    saveManifest(manifest);
+  }
+
+  const metaExportName =
+    manifest.metaExportName ??
+    (manifest.exportName.endsWith('_FILES')
+      ? `${manifest.exportName.slice(0, -'_FILES'.length)}_UPSTREAM_META`
+      : `${manifest.exportName}_UPSTREAM_META`);
+
   const files = collectMappedFiles(repoDir, manifest.fileMappings);
   const lines = [
     "import type { SkillFileAsset } from '@aigameskills/skills-spec';",
+    '',
+    `export const ${metaExportName} = {`,
+    `  upstreamCommit: ${JSON.stringify(manifest.commit)},`,
+    `  upstreamBranch: ${JSON.stringify(manifest.branch)},`,
+    `  upstreamPrUrl: ${JSON.stringify(manifest.prUrl)},`,
+    `  upstreamSyncedAt: ${manifest.syncedAt},`,
+    '} as const;',
     '',
     `export const ${manifest.exportName}: SkillFileAsset[] = [`,
     ...files.map(
@@ -361,15 +384,8 @@ function handleRebuildAssets(flags: CliFlags): void {
   const outPath = join(ROOT_DIR, manifest.assetFile);
   writeFileSync(outPath, lines.join('\n'), 'utf8');
 
-  const baseCommit =
-    tryRunCmd('git', ['merge-base', 'HEAD', `origin/${manifest.branch}`], repoDir).stdout ||
-    runCmd('git', ['rev-parse', 'HEAD'], repoDir);
-  manifest.commit = baseCommit;
-  manifest.syncedAt = Date.now();
-  saveManifest(manifest);
-
   process.stdout.write(
-    `Rebuilt ${files.length} asset(s) -> ${manifest.assetFile}\nUpdated upstream.json: commit=${manifest.commit} syncedAt=${manifest.syncedAt}\n`,
+    `Rebuilt ${files.length} asset(s) + ${metaExportName} -> ${manifest.assetFile}\nManifest: commit=${manifest.commit} syncedAt=${manifest.syncedAt}\n`,
   );
 }
 

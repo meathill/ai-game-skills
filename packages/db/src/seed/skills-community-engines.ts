@@ -3,7 +3,7 @@ import {
   GAMEDEV_CRAFT_MARKDOWN_EN,
   GAMEDEV_CRAFT_MARKDOWN_ZH,
 } from './assets/gamedev-craft-docs.ts';
-import { GAMEDEV_CRAFT_FILES } from './assets/gamedev-craft-files.ts';
+import { GAMEDEV_CRAFT_FILES, GAMEDEV_CRAFT_UPSTREAM_META } from './assets/gamedev-craft-files.ts';
 
 export const COMMUNITY_ENGINES_SKILLS: SkillDefinition[] = [
   {
@@ -22,10 +22,7 @@ export const COMMUNITY_ENGINES_SKILLS: SkillDefinition[] = [
     authorName: 'Nemanja Dragun (@nemanjadragun)',
     sourceUrl: 'https://github.com/ndragun92/gamedev-craft',
     license: 'MIT',
-    upstreamCommit: '81f8576c1e7e24d97fc2ea39621a369d3888f760',
-    upstreamBranch: 'main',
-    upstreamPrUrl: null,
-    upstreamSyncedAt: 1797697020974,
+    ...GAMEDEV_CRAFT_UPSTREAM_META,
     translations: {
       en: {
         locale: 'en',

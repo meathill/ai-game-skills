@@ -36,12 +36,12 @@ Use this workflow whenever you import a third-party GitHub skill into `meathill/
      ```
    - Fork the upstream repository, push the fix branch, and open a polite PR upstream with `gh pr create`.
    - Record the PR URL in `upstream/<slug>/upstream.json` (`prUrl`) and the skill seed (`upstreamPrUrl`).
-6. Generate the Workers-compatible TS asset module and refresh manifest metadata:
+6. Generate the Workers-compatible TS asset module (which exports both `<PREFIX>_FILES` and `<PREFIX>_UPSTREAM_META`) and refresh manifest metadata:
 
    ```bash
    pnpm run upstream:rebuild-assets -- --slug <slug>
    ```
-7. Add the bilingual (`en` / `zh`) seed entry (including `authorName`, `sourceUrl`, `license`, `upstreamCommit`, `upstreamBranch`, `upstreamPrUrl`, `upstreamSyncedAt`) and update tests.
+7. Add the bilingual (`en` / `zh`) seed entry (including `authorName`, `sourceUrl`, `license`, and spreading `...<PREFIX>_UPSTREAM_META` directly — no manual commit/timestamp copy-paste) and update tests.
 8. Run Section 3 (Quality Gates, Auto-Deploy & Remote D1 Sync).
 
 ## 2. Syncing When Upstream Publishes New Commits or Releases
@@ -75,7 +75,7 @@ Use this workflow whenever you import a third-party GitHub skill into `meathill/
    ```bash
    pnpm run upstream:rebuild-assets -- --slug <slug>
    ```
-5. Update `upstreamCommit`, `upstreamSyncedAt`, `version`, and bilingual docs/summaries in the skill seed file if upstream changed behavior or version.
+5. Because the seed file spreads `...<PREFIX>_UPSTREAM_META`, `upstreamCommit` and `upstreamSyncedAt` update automatically; only edit `version` or bilingual docs/summaries in the seed file if upstream changed behavior or version.
 
 ## 3. Quality Gates, Auto-Deploy & Remote D1 Sync
 
@@ -89,12 +89,21 @@ Use this workflow whenever you import a third-party GitHub skill into `meathill/
    ```bash
    git add -A && git commit -m "chore(upstream): sync <slug> to <short-hash>" && git push origin master
    ```
-3. Sync the updated skill to remote D1 (`aigameskills-db`) using explicit `--overwrite` scoped to that slug:
+3. Sync the skill to remote D1 (`aigameskills-db`) scoped to that slug:
+   - **Initial import (safe insert-missing-only, default)**:
 
-   ```bash
-   pnpm run db:sync-sql -- --slug <slug> --overwrite --out /tmp/sync-<slug>.sql
-   pnpm --filter @aigameskills/web exec wrangler d1 execute aigameskills-db --remote --file /tmp/sync-<slug>.sql
-   ```
+     ```bash
+     pnpm run db:sync-sql -- --slug <slug> --out /tmp/sync-<slug>.sql
+     pnpm --filter @aigameskills/web exec wrangler d1 execute aigameskills-db --remote --yes --file /tmp/sync-<slug>.sql
+     ```
+
+   - **Subsequent sync / update (explicit overwrite)**:
+
+     ```bash
+     pnpm run db:sync-sql -- --slug <slug> --overwrite --out /tmp/sync-<slug>.sql
+     pnpm --filter @aigameskills/web exec wrangler d1 execute aigameskills-db --remote --yes --file /tmp/sync-<slug>.sql
+     ```
+
 4. Verify the live bundle endpoint returns HTTP 200 with updated `upstream_commit`, `LICENSE`, and files:
 
    ```bash

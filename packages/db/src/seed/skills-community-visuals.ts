@@ -3,7 +3,10 @@ import {
   NB3_PIXEL_SCENE_CRAFT_MARKDOWN_EN,
   NB3_PIXEL_SCENE_CRAFT_MARKDOWN_ZH,
 } from './assets/nb3-pixel-scene-craft-docs.ts';
-import { NB3_PIXEL_SCENE_CRAFT_FILES } from './assets/nb3-pixel-scene-craft-files.ts';
+import {
+  NB3_PIXEL_SCENE_CRAFT_FILES,
+  NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META,
+} from './assets/nb3-pixel-scene-craft-files.ts';
 
 export const COMMUNITY_VISUALS_SKILLS: SkillDefinition[] = [
   {
@@ -22,10 +25,7 @@ export const COMMUNITY_VISUALS_SKILLS: SkillDefinition[] = [
     authorName: 'Cayden (@Cayden970207)',
     sourceUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft',
     license: 'MIT',
-    upstreamCommit: 'c5da87229702036492d5e3a6bd94b1c096e97d93',
-    upstreamBranch: 'main',
-    upstreamPrUrl: 'https://github.com/cayden970207/nb3-pixel-scene-craft/pull/2',
-    upstreamSyncedAt: 1797697380620,
+    ...NB3_PIXEL_SCENE_CRAFT_UPSTREAM_META,
     translations: {
       en: {
         locale: 'en',
