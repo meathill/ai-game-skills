@@ -1,0 +1,31 @@
+{
+  "slug": "gamedev-craft",
+  "repo": "ndragun92/gamedev-craft",
+  "branch": "main",
+  "commit": "81f8576c1e7e24d97fc2ea39621a369d3888f760",
+  "prUrl": null,
+  "syncedAt": 1797697020974,
+  "assetFile": "packages/db/src/seed/assets/gamedev-craft-files.ts",
+  "exportName": "GAMEDEV_CRAFT_FILES",
+  "fileMappings": [
+    {
+      "path": "LICENSE",
+      "kind": "reference"
+    },
+    {
+      "dir": "docs",
+      "ext": ".md",
+      "kind": "reference"
+    },
+    {
+      "dir": "skills",
+      "ext": ".md",
+      "recursive": true,
+      "kind": "reference"
+    },
+    {
+      "path": "tools/install.py",
+      "kind": "script"
+    }
+  ]
+}

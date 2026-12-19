@@ -26,7 +26,7 @@ async function insertTestUser(d1: D1Database, userId: string): Promise<void> {
 
 describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
   it('validates all pre-built and community game dev skills and seeds D1 cleanly', async () => {
-    expect(SEED_SKILLS.length).toBeGreaterThanOrEqual(16);
+    expect(SEED_SKILLS.length).toBeGreaterThanOrEqual(17);
     for (const skill of SEED_SKILLS) {
       expect(validateSkillDefinition(skill)).toEqual([]);
     }
@@ -59,6 +59,29 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     expect(nb3Skill?.files.filter((f) => f.kind === 'reference')).toHaveLength(7);
     expect(nb3Skill?.files.filter((f) => f.kind === 'script')).toHaveLength(9);
     expect(nb3Skill?.files.filter((f) => f.kind === 'template')).toHaveLength(1);
+
+    const gamedevCraft = await getSkillBySlug(d1, 'gamedev-craft');
+    expect(gamedevCraft).not.toBeNull();
+    expect(gamedevCraft?.category).toBe('engines');
+    expect(gamedevCraft?.authorName).toBe('Nemanja Dragun (@nemanjadragun)');
+    expect(gamedevCraft?.sourceUrl).toBe('https://github.com/ndragun92/gamedev-craft');
+    expect(gamedevCraft?.license).toBe('MIT');
+    expect(gamedevCraft?.upstreamCommit).toBe('81f8576c1e7e24d97fc2ea39621a369d3888f760');
+    expect(gamedevCraft?.upstreamBranch).toBe('main');
+    expect(gamedevCraft?.files).toHaveLength(26);
+    expect(gamedevCraft?.files.some((f) => f.path === 'LICENSE' && f.kind === 'reference')).toBe(
+      true,
+    );
+    expect(gamedevCraft?.files.some((f) => f.path === 'skills/gamedev-craft-audit/SKILL.md')).toBe(
+      true,
+    );
+    if (gamedevCraft) {
+      const gdcBundle = compileSkillBundle(gamedevCraft, { mode: 'byok', locale: 'en' });
+      expect(gdcBundle.files).toHaveLength(27);
+      expect(gdcBundle.files[0]?.content).toContain(
+        'upstream_commit: "81f8576c1e7e24d97fc2ea39621a369d3888f760"',
+      );
+    }
 
     if (nb3Skill) {
       const bundle = compileSkillBundle(nb3Skill, { mode: 'byok', locale: 'en' });

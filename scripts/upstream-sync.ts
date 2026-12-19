@@ -17,6 +17,7 @@ interface FileMapping {
   dir?: string;
   ext?: string;
   excludeExt?: string[];
+  recursive?: boolean;
   kind: AssetKind;
 }
 
@@ -302,20 +303,30 @@ function collectMappedFiles(
     }
 
     if (mapping.dir) {
-      const dirPath = join(repoDir, mapping.dir);
-      if (!existsSync(dirPath)) continue;
-      for (const name of readdirSync(dirPath).sort()) {
-        const fullPath = join(dirPath, name);
-        if (!statSync(fullPath).isFile()) continue;
-        if (mapping.ext && !name.endsWith(mapping.ext)) continue;
-        if (mapping.excludeExt?.some((excluded) => name.endsWith(excluded))) continue;
-        const relPath = `${mapping.dir}/${name}`;
-        byPath.set(relPath, {
-          path: relPath,
-          kind: mapping.kind,
-          content: readFileSync(fullPath, 'utf8'),
-        });
-      }
+      const walkDir = (relDir: string) => {
+        const dirPath = join(repoDir, relDir);
+        if (!existsSync(dirPath)) return;
+        for (const name of readdirSync(dirPath).sort()) {
+          const fullPath = join(dirPath, name);
+          const stat = statSync(fullPath);
+          const relPath = `${relDir}/${name}`;
+          if (stat.isDirectory()) {
+            if (mapping.recursive) {
+              walkDir(relPath);
+            }
+            continue;
+          }
+          if (!stat.isFile()) continue;
+          if (mapping.ext && !name.endsWith(mapping.ext)) continue;
+          if (mapping.excludeExt?.some((excluded) => name.endsWith(excluded))) continue;
+          byPath.set(relPath, {
+            path: relPath,
+            kind: mapping.kind,
+            content: readFileSync(fullPath, 'utf8'),
+          });
+        }
+      };
+      walkDir(mapping.dir);
     }
   }
 

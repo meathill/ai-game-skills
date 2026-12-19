@@ -1,5 +1,6 @@
 import type { SkillDefinition } from '@aigameskills/skills-spec';
 import { ensureCategoriesSeeded, upsertSkillDefinition } from '../repository.ts';
+import { COMMUNITY_ENGINES_SKILLS } from './skills-community-engines.ts';
 import { COMMUNITY_VISUALS_SKILLS } from './skills-community-visuals.ts';
 import { NARRATIVE_AND_ENGINE_SKILLS } from './skills-narrative-engines.ts';
 import { ROGUELIKE_AND_BALANCE_SKILLS } from './skills-roguelike-balance.ts';
@@ -10,6 +11,7 @@ export const SEED_SKILLS: SkillDefinition[] = [
   ...COMMUNITY_VISUALS_SKILLS,
   ...ROGUELIKE_AND_BALANCE_SKILLS,
   ...NARRATIVE_AND_ENGINE_SKILLS,
+  ...COMMUNITY_ENGINES_SKILLS,
 ];
 
 export async function seedDatabase(d1: D1Database, nowMs = Date.now()): Promise<number> {

@@ -12,7 +12,7 @@ Use this workflow whenever you import a third-party GitHub skill into `meathill/
 
 - **Local clone cache (gitignored)**: `.upstream-cache/<slug>/`
 - **Upstream manifest**: `upstream/<slug>/upstream.json`
-  - Fields: `slug`, `repo`, `branch`, `commit`, `prUrl`, `syncedAt`, `assetFile`, `exportName`, `fileMappings`
+  - Fields: `slug`, `repo`, `branch`, `commit`, `prUrl`, `syncedAt`, `assetFile`, `exportName`, `fileMappings` (supports `{ path, kind }` and `{ dir, ext?, excludeExt?, recursive?: true, kind }` for nested multi-skill collections)
 - **Local patches**: `upstream/<slug>/patches/*.patch` (ordered `git format-patch` files on top of `commit`)
 - **Compiled TS asset module**: `packages/db/src/seed/assets/<slug>-files.ts`
 - **DB tracking columns on `skills`**: `upstream_commit`, `upstream_branch`, `upstream_pr_url`, `upstream_synced_at`
