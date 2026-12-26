@@ -6,9 +6,14 @@ import {
   syncWorkspaceSkills,
   type TargetAgentType,
 } from './cli-core.ts';
+import { readGrant, uploadFiles } from './upload.ts';
 
 async function runCli(argv: string[]): Promise<void> {
   const [command, ...rest] = argv;
+  if (command === 'upload') {
+    await uploadFiles(rest, await readGrant());
+    return;
+  }
   const config = loadCliConfig();
 
   if (!command || command === 'help' || command === '--help') {
@@ -18,6 +23,7 @@ async function runCli(argv: string[]): Promise<void> {
         '',
         'Commands:',
         '  aigameskills login <ags_live_key>          Save your unified Mana API key locally',
+        '  aigameskills upload <id> [--preview file] [--original file ...]   Stage selected files for MCP',
         '  aigameskills list                          List available game dev AI skills',
         '  aigameskills add <slug> [--agent claude]   Install a skill into your project',
         '  aigameskills sync                          Upgrade all installed skills to latest',
@@ -46,7 +52,13 @@ async function runCli(argv: string[]): Promise<void> {
       throw new Error(`Catalog request failed with HTTP ${res.status}`);
     }
     const data = (await res.json()) as {
-      skills: Array<{ slug: string; version: string; category: string; title: string }>;
+      skills: Array<{
+        slug: string;
+        isDeprecated?: boolean;
+        version: string;
+        category: string;
+        title: string;
+      }>;
     };
     for (const s of data.skills) {
       console.log(`[${s.category.padEnd(9)}] ${s.slug.padEnd(32)} v${s.version}  ${s.title}`);

@@ -29,6 +29,8 @@
     "CF_ACCOUNT_ID": "fdc63eeea83ae8f5234357308b9a638b",
     "CF_GATEWAY_ID": "api-router"
   },
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

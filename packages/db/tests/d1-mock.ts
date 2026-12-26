@@ -83,10 +83,10 @@ class BoundStatement {
   }
 }
 
-export function createInMemoryD1(): D1Database {
+export function createInMemoryD1(count = MIGRATION_SQL_LIST.length): D1Database {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
-  for (const sql of MIGRATION_SQL_LIST) {
+  for (const sql of MIGRATION_SQL_LIST.slice(0, count)) {
     sqlite.exec(sql);
   }
 

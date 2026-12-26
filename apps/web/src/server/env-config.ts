@@ -3,6 +3,9 @@ import type { CloudflareAccessConfig } from './auth/cloudflare-access.ts';
 
 export interface WorkerRuntimeBindings {
   DB: D1Database;
+  OAUTH_KV?: KVNamespace;
+  MAIL_FROM?: string;
+  RESEND_API_KEY?: string;
   BUCKET?: R2Bucket;
   SITE_URL?: string;
   DEFAULT_LOCALE?: string;

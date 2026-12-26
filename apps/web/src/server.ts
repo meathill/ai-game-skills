@@ -6,6 +6,8 @@ import { createStripeClient, processVerifiedStripeEvent } from './server/billing
 import { ensureDatabaseBootstrapped } from './server/bootstrap.ts';
 import { communityApi } from './server/community/api.ts';
 import { COMMUNITY_PREFIX } from './server/community/files.ts';
+import { scheduledCommunity } from './server/community/notify.ts';
+import { oauthRoute } from './server/community/oauth.ts';
 import { extractAccessConfig, type WorkerRuntimeBindings } from './server/env-config.ts';
 import {
   handleChatCompletionsProxy,
@@ -32,6 +34,10 @@ const DEV_MOCK_SPRITE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 </svg>`;
 
 export default {
+  async scheduled(event: ScheduledController, env: WorkerRuntimeBindings) {
+    await ensureDatabaseBootstrapped(env.DB);
+    await scheduledCommunity(env, event.scheduledTime);
+  },
   async fetch(
     request: Request,
     env: WorkerRuntimeBindings,
@@ -39,6 +45,15 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+    if (
+      pathname === '/mcp' ||
+      pathname === '/authorize' ||
+      pathname.startsWith('/oauth/') ||
+      pathname.startsWith('/.well-known/oauth-')
+    ) {
+      await ensureDatabaseBootstrapped(env.DB);
+      return oauthRoute(request, env, ctx);
+    }
 
     if (pathname.startsWith('/api/v1/community/')) {
       await ensureDatabaseBootstrapped(env.DB);
