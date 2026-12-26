@@ -11,6 +11,7 @@ const actionSchema = z.object({
   reason: z.string().max(2000).optional(),
 });
 const newRequest = z.object({
+  delivery: z.enum(['assets', 'code', 'auto']).optional(),
   slug: z.string(),
   amount: z.number().int().min(0),
   id: z.uuid(),

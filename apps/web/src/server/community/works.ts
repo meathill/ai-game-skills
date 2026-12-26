@@ -95,7 +95,8 @@ export async function prepareWork(db: D1Database, user: string, input: z.input<t
   ]);
   return readWork(db, id, user);
 }
-const projection = `SELECT w.*,s.slug,u.name,r.owner,r.state,s.modalities_json GLOB '*"image"*' OR s.modalities_json GLOB '*"audio"*' OR s.modalities_json GLOB '*"video"*' AS media,
+const projection = `SELECT w.*,s.slug,u.name,r.owner,r.state,CASE r.delivery WHEN 'assets' THEN 1 WHEN 'code' THEN 0
+ ELSE s.modalities_json GLOB '*"image"*' OR s.modalities_json GLOB '*"audio"*' OR s.modalities_json GLOB '*"video"*' END AS media,
  (SELECT count(*) FROM community_likes l WHERE l.work_id=w.id) likes,
  EXISTS(SELECT 1 FROM community_likes l WHERE l.work_id=w.id AND l.user_id=?) liked
  FROM community_works w JOIN skills s ON w.skill_id=s.id JOIN users u ON w.author=u.id LEFT JOIN community_requests r ON w.request_id=r.id`;
@@ -223,8 +224,10 @@ export async function confirmWork(db: D1Database, user: string, id: string, revi
   if (row.gallery && !preview) throw new CommunityError('Add a preview / 请添加站内预览', 400);
   if (row.downloads && (!original || !row.license))
     throw new CommunityError('Original and license required / 请选择原件和许可', 400);
-  if (!original && ((!row.link && (!preview || row.claim_id)) || (row.claim_id && row.media)))
+  if (row.claim_id && !original && (row.media || !row.link))
     throw new CommunityError('Upload the original / 请上传交付文件', 400);
+  if (!row.claim_id && !preview && !row.link && !row.downloads)
+    throw new CommunityError('Add visible content / 请提供可查看的投稿内容', 400);
   const now = Date.now();
   const ops = [
     db

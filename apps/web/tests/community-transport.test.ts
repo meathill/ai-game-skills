@@ -64,7 +64,7 @@ it('远程 MCP 与 CLI 共享清单，旧确认失效，单次凭证不能重用
   await expect(serveFile(env, file?.id ?? '', '')).rejects.toThrow();
   expect(env.BUCKET.put).toHaveBeenCalledTimes(2);
 });
-it.each([0, 1, 3, 4])('初始化或升级至社区迁移，保留旧库 %i', async (count) => {
+it.each([0, 1, 3, 4, 5])('初始化或升级至社区迁移，保留旧库 %i', async (count) => {
   const db = createInMemoryD1(count);
   if (count)
     await db

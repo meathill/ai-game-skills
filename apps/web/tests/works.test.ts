@@ -12,7 +12,7 @@ import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
 import { dispatchNotices } from '../src/server/community/notify.ts';
 import { confirmWork, permission, prepareWork, readWork } from '../src/server/community/works.ts';
 
-async function setup(paid: boolean, slug = 'pixel-sprite-animator') {
+async function setup(paid: boolean, slug = 'pixel-sprite-animator', delivery?: 'assets' | 'code') {
   const db = createInMemoryD1();
   await seedDatabase(db);
   for (const id of ['a', 'b', 'c'])
@@ -34,6 +34,7 @@ async function setup(paid: boolean, slug = 'pixel-sprite-animator') {
     title: 'test',
     description: 'foo',
     amount: paid ? 100 : 0,
+    delivery,
     slug,
   });
   if (paid) await transition(db, req.id, 'b', 'claim', { version: 0 });
@@ -129,4 +130,12 @@ it('A17 弃用不改变版本、安装能力、历史展示或新投稿', async 
     id: skill.id,
   });
   expect((await prepareWork(db, 'b', input)).slug).toBe(input.slug);
+});
+
+it('混合 Skill 的纯代码需求允许外链，交付要求以发起人的选择为准', async () => {
+  const { db, draft } = await setup(true, 'pixel-sprite-animator', 'code');
+  await confirmWork(db, 'b', draft.id, 0);
+  expect((await readWork(db, draft.id, 'a')).link).toBe('https://example.com/demo');
+  const assets = await setup(true, 'godot4-gdscript-idioms', 'assets');
+  await expect(confirmWork(assets.db, 'b', assets.draft.id, 0)).rejects.toThrow();
 });

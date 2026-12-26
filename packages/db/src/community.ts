@@ -11,6 +11,7 @@ export interface HelpRequest {
   id: string;
   skill_id: string;
   owner: string;
+  delivery: 'assets' | 'code' | 'auto';
   title: string;
   description: string;
   amount: number;
@@ -102,14 +103,21 @@ function ledger(
       now,
     );
 }
-type NewRequest = { id: string; slug: string; amount: number; title: string; description: string };
+type NewRequest = {
+  delivery?: HelpRequest['delivery'];
+  id: string;
+  slug: string;
+  amount: number;
+  title: string;
+  description: string;
+};
 export async function openRequest(
   db: D1Database,
   user: string,
   input: NewRequest,
   now = Date.now(),
 ) {
-  const { id, slug, amount, title, description } = input;
+  const { id, slug, amount, title, description, delivery = 'auto' } = input;
   if (!Number.isSafeInteger(amount) || amount < 0 || !title.trim() || !description.trim())
     throw new CommunityError('Invalid request', 400);
   const skill = await db
@@ -125,6 +133,7 @@ export async function openRequest(
     if (
       prev.owner === user &&
       prev.amount === amount &&
+      prev.delivery === delivery &&
       prev.skill_id === skill &&
       prev.title === title &&
       prev.description === description
@@ -135,9 +144,9 @@ export async function openRequest(
   const ops = [
     db
       .prepare(
-        'INSERT INTO community_requests(id,skill_id,owner,title,description,amount,created,updated) VALUES(?,?,?,?,?,?,?,?)',
+        'INSERT INTO community_requests(id,skill_id,owner,title,description,amount,created,updated,delivery) VALUES(?,?,?,?,?,?,?,?,?)',
       )
-      .bind(id, skill, user, title, description, amount, now, now),
+      .bind(id, skill, user, title, description, amount, now, now, delivery),
   ];
   if (amount) {
     await verified(db, user);

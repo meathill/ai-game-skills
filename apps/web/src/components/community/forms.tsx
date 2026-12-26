@@ -98,6 +98,16 @@ export function RequestForm({ t, skills, slug, me }: Props) {
       </p>
       {amount > 0 && (
         <>
+          <label className="block">
+            {t('交付类型', 'Deliverable')}
+            <select name="delivery" className={field} required defaultValue="">
+              <option value="">{t('请选择', 'Choose a type')}</option>
+              <option value="assets">
+                {t('素材或混合项目 · 必须上传原件', 'Assets or mixed · files required')}
+              </option>
+              <option value="code">{t('纯代码 · 可仅交外链', 'Code only · links allowed')}</option>
+            </select>
+          </label>
           <Verify me={me} t={t} />
           <p>
             {t(
@@ -239,7 +249,13 @@ export function WorkForm({
       </label>
       <label className="block">
         {t('原件 · 素材悬赏必须上传', 'Originals · required for asset bounties')}
-        <input type="file" name="original" multiple required={downloads} className={field} />
+        <input
+          type="file"
+          name="original"
+          multiple
+          required={downloads || job?.delivery === 'assets'}
+          className={field}
+        />
       </label>
       <p className="text-xs">
         {t(

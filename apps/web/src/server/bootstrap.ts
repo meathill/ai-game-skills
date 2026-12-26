@@ -17,18 +17,14 @@ export function ensureDatabaseBootstrapped(db: D1Database) {
   return next;
 }
 async function initialize(db: D1Database) {
-  const tables = await db
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('skills','community_assertions')",
-    )
-    .all<{ name: string }>();
-  const names = tables.results.map((t) => t.name);
-  if (!names.includes('community_assertions')) {
-    const fields = names.includes('skills')
-      ? (await db.prepare('PRAGMA table_info(skills)').all<{ name: string }>()).results.map(
-          (r) => r.name,
-        )
-      : [];
+  const ready = "SELECT 1 FROM sqlite_master WHERE type='index' AND name='requests_claimant'";
+  if (!(await db.prepare(ready).first())) {
+    const fields = await db
+      .prepare(
+        "SELECT m.name||'.'||p.name col FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type='table' AND m.name IN ('skills','community_requests')",
+      )
+      .all<{ col: string }>();
+    const columns = new Set(fields.results.map((r) => r.col));
     const sql = Object.entries(migrations)
       .sort(([a], [b]) => a.localeCompare(b))
       .flatMap(([, s]) =>
@@ -38,17 +34,15 @@ async function initialize(db: D1Database) {
           .map((v) => v.trim())
           .filter(Boolean),
       );
-    const missing = sql.filter(
-      (s) => !fields.includes(s.match(/^ALTER TABLE skills ADD COLUMN (\w+)/i)?.[1] ?? ''),
-    );
+    const missing = sql.filter((s) => {
+      const match = s.match(/^ALTER TABLE (\w+) ADD COLUMN (\w+)/i);
+      return !match || !columns.has(`${match[1]}.${match[2]}`);
+    });
     try {
       await db.batch(missing.map((s) => db.prepare(s)));
     } catch (error) {
       // 另一实例可能已完成相同的初始化。
-      if (
-        !(await db.prepare("SELECT 1 FROM sqlite_master WHERE name='community_assertions'").first())
-      )
-        throw error;
+      if (!(await db.prepare(ready).first())) throw error;
     }
   }
   if (!(await db.prepare('SELECT 1 FROM skills LIMIT 1').first())) await seedDatabase(db);

@@ -79,6 +79,13 @@ export function RequestPage({
           </span>
           {statusText(j.state, t)} · {j.slug}
         </div>
+        {paid && j.delivery !== 'auto' && (
+          <p>
+            {j.delivery === 'assets'
+              ? t('素材需站内上传原件', 'Original assets required')
+              : t('代码可上传或提交外链', 'Code files or external link')}
+          </p>
+        )}
         <h2 className="text-2xl font-extrabold">{j.title}</h2>
         <p className="text-sm">
           {j.name} · {new Date(j.created).toLocaleString()}{' '}
