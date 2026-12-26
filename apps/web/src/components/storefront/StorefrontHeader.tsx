@@ -53,6 +53,12 @@ export function StorefrontHeader({ locale, userEmail, availableMana }: Storefron
           >
             {copy.navDirectory}
           </Link>
+          <a
+            className="ags-font-hud text-xs font-bold p-1 hover:underline"
+            href={localePath(locale, '/community')}
+          >
+            {locale === 'zh' ? '创作社区' : 'Community'}
+          </a>
           <Link
             to={localePath(locale, '/pricing')}
             className="ags-font-hud inline-flex items-center gap-1 px-2 py-1 text-xs font-bold hover:bg-[var(--ags-coin-amber)]/40"
@@ -63,6 +69,7 @@ export function StorefrontHeader({ locale, userEmail, availableMana }: Storefron
 
           <Link
             to={switchedHref}
+            search={location.search}
             className="ags-font-hud inline-flex items-center gap-1 border-2 border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-2.5 py-1 text-[11px] font-bold hover:bg-[var(--ags-coin-amber)]"
           >
             <GlobeIcon size={14} weight="bold" />

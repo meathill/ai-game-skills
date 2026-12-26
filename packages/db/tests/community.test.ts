@@ -139,3 +139,43 @@ it.each([true, false])('A10–11 补交后异议 %s', async (disputed) => {
       (await ensureUserWallet(db, 'bob')).topupCredits,
   ).toBe(100);
 });
+
+it('A01 A04 未验证的用户不允许抢单，取消与认领竞争时只允许一次转换', async () => {
+  const { db, create, grant } = await fixture();
+  await grant(100, 'a');
+  const job = await create();
+  await db.prepare("UPDATE users SET email_verified=0 WHERE id='bob'").run();
+  await expect(transition(db, job.id, 'bob', 'claim', { version: 0 })).rejects.toThrow();
+  const result = await Promise.allSettled([
+    transition(db, job.id, 'chris', 'claim', { version: 0 }),
+    transition(db, job.id, 'alice', 'cancel', { version: 0 }),
+  ]);
+  expect(result.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  const status = (await getRequest(db, job.id)).state;
+  expect((await ensureUserWallet(db, 'alice')).topupCredits).toBe(status === 'cancelled' ? 100 : 0);
+});
+it('A16 预留后不超额冻结，失败的后续写入要回滚整个认领状态', async () => {
+  const { db, create, grant } = await fixture();
+  await grant(100, 'a');
+  await reserveMana(db, { userId: 'alice', amount: 60 });
+  await expect(create()).rejects.toThrow();
+  expect(await db.prepare('SELECT count(*) total FROM community_requests').first('total')).toBe(0);
+  const job = await create(90);
+  await transition(db, job.id, 'bob', 'claim', { version: 0 }, 1);
+  await expect(
+    transition(
+      db,
+      job.id,
+      'bob',
+      'deliver',
+      { version: 1, delivery: [db.prepare('INSERT INTO community_assertions VALUES(0)')] },
+      2,
+    ),
+  ).rejects.toThrow();
+  expect((await getRequest(db, job.id)).state).toBe('claimed');
+  await settleMana(db, { userId: 'alice', requestId: 'o', reservedAmount: 60, actualAmount: 95 });
+  expect((await ensureUserWallet(db, 'alice')).topupCredits).toBe(0);
+  expect(
+    await db.prepare("SELECT amount FROM bounty_holds WHERE state='held'").first('amount'),
+  ).toBe(90);
+});

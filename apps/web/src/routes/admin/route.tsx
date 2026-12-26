@@ -84,6 +84,9 @@ function AdminLayoutShell() {
               <UsersIcon size={18} />
               <span>Users &amp; Mana Wallets</span>
             </Link>
+            <a className="block px-3 py-2" href="/admin/disputes">
+              争议裁决 · Disputes
+            </a>
           </nav>
 
           <div className="pt-4 border-t border-neutral-200 space-y-2">

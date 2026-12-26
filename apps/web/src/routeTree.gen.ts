@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$locale}/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminDisputesRouteImport } from './routes/admin/disputes'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
+import { Route as Char123LocaleChar125CommunityRouteImport } from './routes/{-$locale}/community'
 import { Route as Char123LocaleChar125PricingRouteImport } from './routes/{-$locale}/pricing'
 import { Route as AdminSkillsIndexRouteImport } from './routes/admin/skills/index'
 import { Route as AdminSkillsSlugRouteImport } from './routes/admin/skills/$slug'
@@ -37,6 +39,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminDisputesRoute = AdminDisputesRouteImport.update({
+  id: '/disputes',
+  path: '/disputes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -46,6 +53,12 @@ const Char123LocaleChar125IndexRoute =
   Char123LocaleChar125IndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125CommunityRoute =
+  Char123LocaleChar125CommunityRouteImport.update({
+    id: '/community',
+    path: '/community',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
 const Char123LocaleChar125PricingRoute =
@@ -86,7 +99,9 @@ const Char123LocaleChar125SkillsSlugRoute =
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/{-$locale}/community': typeof Char123LocaleChar125CommunityRoute
   '/{-$locale}/pricing': typeof Char123LocaleChar125PricingRoute
   '/admin/': typeof AdminIndexRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
@@ -97,7 +112,9 @@ export interface FileRoutesByFullPath {
   '/{-$locale}/skills/': typeof Char123LocaleChar125SkillsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/{-$locale}/community': typeof Char123LocaleChar125CommunityRoute
   '/{-$locale}/pricing': typeof Char123LocaleChar125PricingRoute
   '/admin': typeof AdminIndexRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
@@ -111,7 +128,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/admin': typeof AdminRouteRouteWithChildren
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/{-$locale}/community': typeof Char123LocaleChar125CommunityRoute
   '/{-$locale}/pricing': typeof Char123LocaleChar125PricingRoute
   '/admin/': typeof AdminIndexRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
@@ -126,7 +145,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/admin'
     | '/{-$locale}'
+    | '/admin/disputes'
     | '/admin/users'
+    | '/{-$locale}/community'
     | '/{-$locale}/pricing'
     | '/admin/'
     | '/{-$locale}/'
@@ -137,7 +158,9 @@ export interface FileRouteTypes {
     | '/{-$locale}/skills/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/admin/disputes'
     | '/admin/users'
+    | '/{-$locale}/community'
     | '/{-$locale}/pricing'
     | '/admin'
     | '/{-$locale}'
@@ -150,7 +173,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/admin'
     | '/{-$locale}'
+    | '/admin/disputes'
     | '/admin/users'
+    | '/{-$locale}/community'
     | '/{-$locale}/pricing'
     | '/admin/'
     | '/{-$locale}/'
@@ -189,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/disputes': {
+      id: '/admin/disputes'
+      path: '/disputes'
+      fullPath: '/admin/disputes'
+      preLoaderRoute: typeof AdminDisputesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -201,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/{-$locale}/'
       preLoaderRoute: typeof Char123LocaleChar125IndexRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/community': {
+      id: '/{-$locale}/community'
+      path: '/community'
+      fullPath: '/{-$locale}/community'
+      preLoaderRoute: typeof Char123LocaleChar125CommunityRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
     '/{-$locale}/pricing': {
@@ -249,6 +288,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminDisputesRoute: typeof AdminDisputesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminSkillsSlugRoute: typeof AdminSkillsSlugRoute
@@ -256,6 +296,7 @@ interface AdminRouteRouteChildren {
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminDisputesRoute: AdminDisputesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminSkillsSlugRoute: AdminSkillsSlugRoute,
@@ -267,6 +308,7 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 )
 
 interface Char123LocaleChar125RouteRouteChildren {
+  Char123LocaleChar125CommunityRoute: typeof Char123LocaleChar125CommunityRoute
   Char123LocaleChar125PricingRoute: typeof Char123LocaleChar125PricingRoute
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
   Char123LocaleChar125SkillsSlugRoute: typeof Char123LocaleChar125SkillsSlugRoute
@@ -276,6 +318,7 @@ interface Char123LocaleChar125RouteRouteChildren {
 
 const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChildren =
   {
+    Char123LocaleChar125CommunityRoute: Char123LocaleChar125CommunityRoute,
     Char123LocaleChar125PricingRoute: Char123LocaleChar125PricingRoute,
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
     Char123LocaleChar125SkillsSlugRoute: Char123LocaleChar125SkillsSlugRoute,

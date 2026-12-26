@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
+import { SkillCommunity } from '../../../components/community/hub.tsx';
 import { ArcadePlaygroundBezel } from '../../../components/storefront/ArcadePlaygroundBezel.tsx';
 import {
   CATEGORY_COLOR_VAR,
@@ -103,6 +104,13 @@ function SkillDetailPage() {
 
         <div className="p-6 sm:p-8 space-y-5">
           <div className="space-y-2">
+            {skill.isDeprecated && (
+              <p className="bg-amber-100 border p-2">
+                {locale === 'zh'
+                  ? '不再推荐使用，原有功能仍可用。'
+                  : 'Deprecated. Existing features remain available.'}
+              </p>
+            )}
             <h1 className="ags-font-pixel-display text-3xl sm:text-5xl">{localized.title}</h1>
             <p className="max-w-3xl text-base sm:text-lg text-[var(--ags-ink-muted)]">
               {localized.summary}
@@ -224,6 +232,7 @@ function SkillDetailPage() {
         </div>
       </header>
 
+      <SkillCommunity slug={skill.slug} zh={locale === 'zh'} />
       {/* Main Split: Instruction Booklet (Left) + Live CRT Playground (Right) */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-7 space-y-6">

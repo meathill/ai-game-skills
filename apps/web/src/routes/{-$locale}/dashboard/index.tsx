@@ -64,6 +64,12 @@ function PlayerDashboardPage() {
         const errBody = (await res.json().catch(() => ({}))) as { message?: string };
         setAuthError(errBody.message ?? `Authentication failed (${res.status})`);
       } else {
+        const next = sessionStorage.getItem('communityReturn');
+        if (next && /^\/(zh\/)?community(\?|$)/.test(next)) {
+          sessionStorage.removeItem('communityReturn');
+          location.assign(next);
+          return;
+        }
         await router.invalidate();
       }
     } finally {
@@ -202,7 +208,13 @@ function PlayerDashboardPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            className="ags-btn-arcade ags-btn-primary px-3 py-2 text-xs"
+            href={localePath(locale, '/community?tab=mine')}
+          >
+            {locale === 'zh' ? '作品、求助与通知' : 'My community'}
+          </a>
           {data.wallet.planTier !== 'free' && (
             <button
               type="button"

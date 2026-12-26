@@ -86,6 +86,7 @@ export function SkillCartridgeCard({ skill, locale, slotIndex }: SkillCartridgeC
             className="group flex items-start justify-between gap-2"
           >
             <h3 className="text-lg font-extrabold leading-snug tracking-tight group-hover:underline">
+              {skill.isDeprecated && (locale === 'zh' ? '[不再推荐] ' : '[Deprecated] ')}
               {localized.title}
             </h3>
             <ArrowUpRightIcon
