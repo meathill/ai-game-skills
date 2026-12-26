@@ -10,6 +10,7 @@ import {
 import { expect, it, vi } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
 import { createBetterAuth } from '../src/server/auth/better-auth.ts';
+import { communityApi } from '../src/server/community/api.ts';
 import { dispatchNotices } from '../src/server/community/notify.ts';
 import { confirmWork, permission, prepareWork, readWork } from '../src/server/community/works.ts';
 
@@ -92,23 +93,34 @@ it('A06 纯代码外链允许补交同一地址，首次和再次验收分别留
 });
 it('A15 未送达可重试，提醒按状态版本去重', async () => {
   const { db } = await setup(true);
+  await db
+    .prepare('UPDATE community_requests SET title=? WHERE id=?')
+    .bind('A & B <demo>', 'job')
+    .run();
   const now = Date.now();
-  const env = { DB: db, MAIL_FROM: 'local@example.org', RESEND_API_KEY: 'mock' };
   const send = vi
     .fn()
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValue(new Response('{}'));
-  vi.stubGlobal('fetch', send);
+    .mockRejectedValueOnce(new Error('temporary failure'))
+    .mockResolvedValue({ messageId: 'queued' });
+  const env = { DB: db, EMAIL: { send } };
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
-    await dispatchNotices(env, now);
+    await Promise.all([dispatchNotices(env, now), dispatchNotices(env, now)]);
     await dispatchNotices(env, now + 5);
     expect(send).toHaveBeenCalledTimes(1);
     await dispatchNotices(env, now + 60001);
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send.mock.calls[0]?.[1].headers['Idempotency-Key']).toBe(
-      send.mock.calls[1]?.[1].headers['Idempotency-Key'],
-    );
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      from: { name: 'AI Game Skills', email: 'support@mail.aigameskills.com' },
+      to: 'a',
+      subject: expect.stringContaining('已认领'),
+      text: expect.stringContaining('https://aigameskills.com/community?request=job'),
+      html: expect.stringContaining('href="https://aigameskills.com/community?request=job"'),
+    });
+    expect(send.mock.calls[0]?.[0]).toEqual(send.mock.calls[1]?.[0]);
+    expect(send.mock.calls[0]?.[0].html).toContain('A &amp; B &lt;demo&gt;');
+    expect(send.mock.calls[0]?.[0].text).toContain('A & B <demo>');
+    expect(send.mock.calls[0]?.[0].headers['X-AGS-Notice-ID']).toBeTruthy();
     await dispatchNotices(env, now + 13 * 3600000);
     await dispatchNotices(env, now + 14 * 3600000);
     expect(send).toHaveBeenCalledTimes(3);
@@ -117,8 +129,21 @@ it('A15 未送达可重试，提醒按状态版本去重', async () => {
     ).toBe(0);
   } finally {
     warn.mockRestore();
-    vi.unstubAllGlobals();
   }
+});
+it('未配置绑定时保留待发通知，恢复后只发送一次，管理端准确显示状态', async () => {
+  const { db } = await setup(true);
+  const req = new Request('https://aigameskills.com/admin/api/community/health');
+  expect(await (await communityApi(req, { DB: db }, 'admin')).json()).toMatchObject({
+    mailReady: false,
+  });
+  await dispatchNotices({ DB: db });
+  const send = vi.fn().mockResolvedValue({ messageId: 'notice-1' });
+  const env = { DB: db, EMAIL: { send } };
+  expect(await (await communityApi(req, env, 'admin')).json()).toMatchObject({ mailReady: true });
+  await dispatchNotices(env);
+  await dispatchNotices(env);
+  expect(send).toHaveBeenCalledTimes(1);
 });
 it('A17 弃用不改变版本、安装能力、历史展示或新投稿', async () => {
   const { db, input } = await setup(false);
@@ -141,37 +166,35 @@ it('混合 Skill 的纯代码需求允许外链，交付要求以发起人的选
   await expect(confirmWork(assets.db, 'b', assets.draft.id, 0)).rejects.toThrow();
 });
 
-it('验证码邮件包含实际回跳链接和收件人，使用模拟网关验证', async () => {
-  const url = 'https://example.org/api/auth/verify-email?token=local';
+it('验证邮件通过 Cloudflare 发送，纯文本保留完整链接，HTML 转义参数', async () => {
+  const url = 'https://example.org/api/auth/verify-email?token=local&callbackURL=%2Fcommunity';
+  const send = vi.fn().mockResolvedValue({ messageId: 'verification-1' });
   const auth = createBetterAuth(
     {
       DB: createInMemoryD1(),
-      MAIL_FROM: 'studio@example.org',
-      RESEND_API_KEY: 'mock',
+      EMAIL: { send },
       BETTER_AUTH_SECRET: 'local-only-integration-test-secret-with-sufficient-length',
     },
     'https://example.org',
   );
-  const send = vi.fn().mockResolvedValue(new Response('{}'));
-  vi.stubGlobal('fetch', send);
-  try {
-    const verify = auth.options.emailVerification.sendVerificationEmail;
-    await verify({
-      user: {
-        id: 'test',
-        name: 'Test',
-        email: 'dev@example.org',
-        emailVerified: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      url,
-      token: 'local',
-    });
-    const payload = JSON.parse(send.mock.calls[0]?.[1].body);
-    expect(payload.to).toEqual(['dev@example.org']);
-    expect(payload.text).toContain(url);
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  const verify = auth.options.emailVerification.sendVerificationEmail;
+  await verify({
+    user: {
+      id: 'test',
+      name: 'Test',
+      email: 'dev@example.org',
+      emailVerified: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    url,
+    token: 'local',
+  });
+  const payload = send.mock.calls[0]?.[0];
+  expect(payload.from).toEqual({ email: 'support@mail.aigameskills.com', name: 'AI Game Skills' });
+  expect(payload.to).toBe('dev@example.org');
+  expect(payload.text).toContain(url);
+  expect(payload.html).toContain(
+    'href="https://example.org/api/auth/verify-email?token=local&amp;callbackURL=%2Fcommunity"',
+  );
 });

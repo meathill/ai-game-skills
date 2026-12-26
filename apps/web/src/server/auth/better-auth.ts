@@ -2,7 +2,7 @@ import { createDb, ensureUserWallet } from '@aigameskills/db';
 import * as schema from '@aigameskills/db/schema';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { sendMail } from '../community/notify.ts';
+import { sendMail } from '../email.ts';
 import type { WorkerRuntimeBindings } from '../env-config.ts';
 
 export function createBetterAuth(env: WorkerRuntimeBindings, requestOrigin: string) {
@@ -36,13 +36,16 @@ export function createBetterAuth(env: WorkerRuntimeBindings, requestOrigin: stri
     }),
     emailVerification: {
       async sendVerificationEmail({ user, url }) {
-        await sendMail(
-          env,
-          user.email,
-          'AI Game Skills · 验证邮箱 / Verify email',
-          `请点击以下链接完成邮箱验证。Verify your email:\n${url}`,
-          crypto.randomUUID(),
-        );
+        await sendMail(env.EMAIL, {
+          to: user.email,
+          subject: '验证邮箱 / Verify email',
+          lines: [
+            '请点击以下链接验证你的 AI Game Skills 邮箱。',
+            'Follow the link to verify your AI Game Skills email.',
+          ],
+          url,
+          action: '验证邮箱 / Verify email',
+        });
       },
     },
     emailAndPassword: {

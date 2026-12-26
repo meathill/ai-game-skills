@@ -5,8 +5,7 @@ export interface WorkerRuntimeBindings {
   DB: D1Database;
   OAUTH_KV?: KVNamespace;
   COMMUNITY_BOUNTIES_PAUSED?: string;
-  MAIL_FROM?: string;
-  RESEND_API_KEY?: string;
+  EMAIL?: SendEmail;
   BUCKET?: R2Bucket;
   SITE_URL?: string;
   DEFAULT_LOCALE?: string;

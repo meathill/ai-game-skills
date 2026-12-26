@@ -40,7 +40,9 @@ pnpm run typecheck && pnpm run check
 
 ## 社区验收
 
-执行 `pnpm run test`。代码使用可控时钟，邮件测试模拟 Resend 并核对收件人、验证链接、重试与幂等标识，不向真实收件人发信。
+执行 `pnpm run test`。邮件测试模拟 Cloudflare 的 `EMAIL.send`，核对发件人、收件人、验证链接、HTML 转义、并发去重、失败重试和绑定缺失时的队列状态。
+
+本地 `pnpm dev` 使用 [Cloudflare 本地邮件模拟](https://developers.cloudflare.com/email-service/observability/local-development/sending/)。保持 `send_email` 的远程绑定关闭。在社区「我的」触发验证，从开发服务器日志指向的本地文本或 HTML 文件打开验证链接，确认跳回社区。访问本地 `/cdn-cgi/handler/scheduled?cron=*+*+*+*+*` 可触发通知队列。验证链接含令牌，不要将邮件内容或令牌提交到仓库。
 
 | 范围                  | 用例与证据                                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

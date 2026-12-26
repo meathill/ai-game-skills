@@ -1,25 +1,8 @@
 import { expireRequests, HOUR } from '@aigameskills/db';
+import { sendMail } from '../email.ts';
 import type { WorkerRuntimeBindings } from '../env-config.ts';
 import { cleanupUploads } from './files.ts';
-export async function sendMail(
-  env: WorkerRuntimeBindings,
-  to: string,
-  subject: string,
-  text: string,
-  key: string,
-) {
-  if (!env.MAIL_FROM || !env.RESEND_API_KEY) throw new Error('Mail service not configured');
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': key,
-    },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text }),
-  });
-  if (!res.ok) throw new Error(`Mail provider HTTP ${res.status}`);
-}
+
 const labels: Record<string, string> = {
   claimed: '已认领 / Claimed',
   review: '等待验收 / Review',
@@ -41,7 +24,7 @@ export async function dispatchNotices(env: WorkerRuntimeBindings, now = Date.now
  FROM community_requests WHERE deadline>? AND deadline<=?`)
     .bind(now, now, now, now + 12 * HOUR)
     .run();
-  if (!env.MAIL_FROM || !env.RESEND_API_KEY) return;
+  if (!env.EMAIL) return;
   const pending = await db
     .prepare(`SELECT n.id,n.action,n.request_id,n.attempts,n.version,r.version current_version,r.title,r.deadline,u.email
  FROM community_notices n JOIN users u ON u.id=n.user_id JOIN community_requests r ON r.id=n.request_id
@@ -71,13 +54,16 @@ export async function dispatchNotices(env: WorkerRuntimeBindings, now = Date.now
         const subject = labels[n.action] ?? n.action;
         const url = new URL('/community', env.SITE_URL ?? 'https://aigameskills.com');
         url.searchParams.set('request', n.request_id);
-        await sendMail(
-          env,
-          n.email,
-          `AI Game Skills · ${subject}`,
-          `${n.title}\n${subject}\n${n.deadline ? new Date(n.deadline).toISOString() : ''}\n${url.href}`,
-          n.id,
-        );
+        const lines = [n.title, subject];
+        if (n.deadline) lines.push(`截止时间 / Due · ${new Date(n.deadline).toISOString()}`);
+        await sendMail(env.EMAIL, {
+          to: n.email,
+          subject,
+          lines,
+          url: url.href,
+          action: '查看求助 / View request',
+          noticeId: n.id,
+        });
       }
       await db.prepare('UPDATE community_notices SET sent=? WHERE id=?').bind(now, n.id).run();
     } catch {

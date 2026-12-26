@@ -75,7 +75,7 @@ export async function communityApi(req: Request, env: WorkerRuntimeBindings, adm
           .first();
         return result({
           ...stats,
-          mailReady: Boolean(env.MAIL_FROM && env.RESEND_API_KEY),
+          mailReady: Boolean(env.EMAIL),
           paused: env.COMMUNITY_BOUNTIES_PAUSED === 'true',
         });
       }
