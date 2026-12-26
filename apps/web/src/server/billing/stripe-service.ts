@@ -137,23 +137,31 @@ export async function processVerifiedStripeEvent(
     return { duplicate: true, handled: false };
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (
+    event.type === 'checkout.session.completed' ||
+    event.type === 'checkout.session.async_payment_succeeded'
+  ) {
     const session = event.data.object as Stripe.Checkout.Session;
     const userId = session.metadata?.userId ?? session.client_reference_id;
     const sku = session.metadata?.sku as BillingSku | undefined;
 
     if (userId && sku && sku in BILLING_SKU_META) {
       const skuInfo = BILLING_SKU_META[sku];
-      if (skuInfo.mode === 'payment') {
+      if (skuInfo.mode === 'payment' && session.payment_status === 'paid') {
+        // 延迟支付成功和结账完成可能对应同一笔充值，只允许同一个会话入账一次。
         await grantCreditsIdempotent(d1, {
           userId,
-          referenceId: `stripe:${event.id}`,
+          referenceId: `stripe:checkout:${session.id}`,
           reason: 'topup_grant',
           topupCreditsDelta: skuInfo.manaAmount,
           metadata: { sku, sessionId: session.id },
           nowMs,
         });
-      } else if (skuInfo.mode === 'subscription' && typeof session.subscription === 'string') {
+      } else if (
+        event.type === 'checkout.session.completed' &&
+        skuInfo.mode === 'subscription' &&
+        typeof session.subscription === 'string'
+      ) {
         const periodEndMs = nowMs + 31 * 86_400_000;
         await d1
           .prepare(
@@ -240,7 +248,7 @@ export async function processVerifiedStripeEvent(
 
   await d1
     .prepare(
-      'INSERT INTO stripe_webhook_events (event_id, event_type, processed_at) VALUES (?, ?, ?)',
+      'INSERT OR IGNORE INTO stripe_webhook_events (event_id, event_type, processed_at) VALUES (?, ?, ?)',
     )
     .bind(event.id, event.type, nowMs)
     .run();

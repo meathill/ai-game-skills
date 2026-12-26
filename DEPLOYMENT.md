@@ -58,6 +58,7 @@ pnpm wrangler secret put STRIPE_PRICE_TOPUP_4000
 - Endpoint URL：`https://aigameskills.com/api/webhooks/stripe`
 - 监听事件：
   - `checkout.session.completed`
+  - `checkout.session.async_payment_succeeded`（延迟支付的加油包到账，按 Checkout Session 去重）
   - `invoice.paid`
   - `customer.subscription.deleted`
 

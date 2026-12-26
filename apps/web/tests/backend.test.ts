@@ -160,12 +160,30 @@ describe('apps/web Zero Trust Access, API Key Auth, Stripe Webhook & Proxy', () 
       data: {
         object: {
           id: 'cs_test_2',
+          payment_status: 'paid',
           client_reference_id: 'u_sub',
           metadata: { userId: 'u_sub', sku: 'topup_1000' },
         },
       },
     } as unknown as Stripe.Event;
 
+    const deferred = {
+      ...topupEvent,
+      id: 'evt_pending',
+      data: { object: { ...topupEvent.data.object, payment_status: 'unpaid' } },
+    } as Stripe.Event;
+    await processVerifiedStripeEvent(d1, deferred, now);
+    expect((await ensureUserWallet(d1, 'u_sub', 50, now)).topupCredits).toBe(0);
+    await processVerifiedStripeEvent(
+      d1,
+      {
+        ...topupEvent,
+        id: 'evt_delayed',
+        type: 'checkout.session.async_payment_succeeded',
+      } as Stripe.Event,
+      now,
+    );
+    expect((await ensureUserWallet(d1, 'u_sub', 50, now)).topupCredits).toBe(1000);
     await processVerifiedStripeEvent(d1, topupEvent, now);
     const wallet = await ensureUserWallet(d1, 'u_sub', 50, now);
     expect(wallet.planTier).toBe('pro_monthly');
