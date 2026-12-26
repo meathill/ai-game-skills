@@ -57,6 +57,9 @@ class BoundStatement {
   }
 
   async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+    return this.runSync<T>();
+  }
+  runSync<T>(): D1Result<T> {
     const stmt = this.db.prepare(this.sql);
     const info = stmt.run(...this.boundValues);
     return {
@@ -96,7 +99,7 @@ export function createInMemoryD1(): D1Database {
       try {
         const outputs: D1Result<T>[] = [];
         for (const stmt of statements) {
-          outputs.push(await (stmt as unknown as BoundStatement).run<T>());
+          outputs.push((stmt as unknown as BoundStatement).runSync() as D1Result<T>);
         }
         sqlite.exec('COMMIT;');
         return outputs;

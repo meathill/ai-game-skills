@@ -179,70 +179,40 @@ export async function settleMana(
   const actual = Math.max(0, Math.ceil(params.actualAmount));
   const referenceId = `usage:${params.requestId}`;
 
-  const existingLedger = await d1
-    .prepare('SELECT id FROM credit_ledger WHERE reference_id = ?')
-    .bind(referenceId)
-    .first<{ id: string }>();
-
-  const currentRow = await d1
-    .prepare('SELECT * FROM credit_wallets WHERE user_id = ?')
-    .bind(params.userId)
-    .first<RawWalletRow>();
-
-  if (!currentRow) {
-    throw new Error(`Wallet not found for user ${params.userId}`);
-  }
-
-  if (existingLedger) {
-    return computeWalletSnapshot(currentRow, nowMs);
-  }
-
-  const isSubActive = currentRow.sub_expires_at === null || currentRow.sub_expires_at > nowMs;
-  const usableSub = isSubActive ? currentRow.sub_credits : 0;
-  const deductSub = Math.min(usableSub, actual);
-  const deductTopup = Math.min(currentRow.topup_credits, actual - deductSub);
-
-  const nextSub = isSubActive ? currentRow.sub_credits - deductSub : 0;
-  const nextTopup = currentRow.topup_credits - deductTopup;
-  const nextReserved = Math.max(0, currentRow.reserved_credits - params.reservedAmount);
-
+  // 在同一批次内按实际余额生成流水，只有本次新写入的流水才能更新钱包。
+  const id = crypto.randomUUID();
+  const reserved = Math.max(0, params.reservedAmount);
   await d1.batch([
     d1
-      .prepare(
-        `UPDATE credit_wallets
-         SET sub_credits = ?,
-             topup_credits = ?,
-             reserved_credits = ?,
-             updated_at = ?
-         WHERE user_id = ?`,
-      )
-      .bind(nextSub, nextTopup, nextReserved, nowMs, params.userId),
-    d1
-      .prepare(
-        `INSERT INTO credit_ledger
-          (id, user_id, delta_sub, delta_topup, reason, reference_id, metadata_json, created_at)
-         VALUES (?, ?, ?, ?, 'ai_usage', ?, ?, ?)`,
-      )
+      .prepare(`INSERT INTO credit_ledger (id,user_id,delta_sub,delta_topup,reason,reference_id,metadata_json,created_at)
+ SELECT ?,user_id,-min(active,?),-min(topup_credits,max(0,?-active)),'ai_usage',?,?,?
+ FROM (SELECT *,CASE WHEN sub_expires_at IS NULL OR sub_expires_at>? THEN sub_credits ELSE 0 END active FROM credit_wallets WHERE user_id=?) WHERE true
+ ON CONFLICT(reference_id) DO NOTHING`)
       .bind(
-        crypto.randomUUID(),
-        params.userId,
-        -deductSub,
-        -deductTopup,
+        id,
+        actual,
+        actual,
         referenceId,
-        params.metadata ? JSON.stringify(params.metadata) : null,
+        JSON.stringify(params.metadata ?? null),
         nowMs,
+        nowMs,
+        params.userId,
       ),
+    d1
+      .prepare(`UPDATE credit_wallets SET sub_credits=(CASE WHEN sub_expires_at IS NULL OR sub_expires_at>? THEN sub_credits ELSE 0 END)+l.delta_sub,
+ topup_credits=topup_credits+l.delta_topup,reserved_credits=max(0,reserved_credits-?),updated_at=?
+ FROM credit_ledger AS l WHERE l.id=? AND l.user_id=credit_wallets.user_id`)
+      .bind(nowMs, reserved, nowMs, id),
   ]);
-
-  const finalRow = await d1
-    .prepare('SELECT * FROM credit_wallets WHERE user_id = ?')
-    .bind(params.userId)
+  return readWallet(d1, params.userId, nowMs);
+}
+async function readWallet(db: D1Database, id: string, now: number) {
+  const row = await db
+    .prepare('SELECT * FROM credit_wallets WHERE user_id=?')
+    .bind(id)
     .first<RawWalletRow>();
-
-  if (!finalRow) {
-    throw new Error(`Wallet disappeared for user ${params.userId}`);
-  }
-  return computeWalletSnapshot(finalRow, nowMs);
+  if (!row) throw new Error('Wallet missing');
+  return computeWalletSnapshot(row, now);
 }
 
 export interface GrantCreditsParams {
@@ -264,71 +234,36 @@ export async function grantCreditsIdempotent(
   const nowMs = params.nowMs ?? Date.now();
   await ensureUserWallet(d1, params.userId, STARTER_SIGNUP_MANA, nowMs);
 
-  const duplicate = await d1
-    .prepare('SELECT id FROM credit_ledger WHERE reference_id = ?')
-    .bind(params.referenceId)
-    .first<{ id: string }>();
-
-  const beforeRow = await d1
-    .prepare('SELECT * FROM credit_wallets WHERE user_id = ?')
-    .bind(params.userId)
-    .first<RawWalletRow>();
-
-  if (!beforeRow) {
-    throw new Error(`Wallet missing for user ${params.userId}`);
-  }
-
-  if (duplicate) {
-    return { applied: false, snapshot: computeWalletSnapshot(beforeRow, nowMs) };
-  }
-
-  const nextSub =
-    params.subCreditsReset !== undefined ? params.subCreditsReset : beforeRow.sub_credits;
-  const nextSubExpires =
-    params.subExpiresAt !== undefined ? params.subExpiresAt : beforeRow.sub_expires_at;
-  const topupDelta = params.topupCreditsDelta ?? 0;
-  const nextTopup = Math.max(0, beforeRow.topup_credits + topupDelta);
-  const nextTier = params.planTier ?? (beforeRow.plan_tier as PlanTier);
-  const deltaSub = nextSub - beforeRow.sub_credits;
-
-  await d1.batch([
+  const id = crypto.randomUUID();
+  const result = await d1.batch([
     d1
-      .prepare(
-        `UPDATE credit_wallets
-         SET sub_credits = ?,
-             sub_expires_at = ?,
-             topup_credits = ?,
-             plan_tier = ?,
-             updated_at = ?
-         WHERE user_id = ?`,
-      )
-      .bind(nextSub, nextSubExpires, nextTopup, nextTier, nowMs, params.userId),
-    d1
-      .prepare(
-        `INSERT INTO credit_ledger
-          (id, user_id, delta_sub, delta_topup, reason, reference_id, metadata_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
+      .prepare(`INSERT INTO credit_ledger(id,user_id,delta_sub,delta_topup,reason,reference_id,metadata_json,created_at)
+ SELECT ?,user_id,coalesce(?,sub_credits)-sub_credits,max(-topup_credits,?),?,?,?,? FROM credit_wallets WHERE user_id=?
+ ON CONFLICT(reference_id) DO NOTHING`)
       .bind(
-        crypto.randomUUID(),
-        params.userId,
-        deltaSub,
-        topupDelta,
+        id,
+        params.subCreditsReset ?? null,
+        params.topupCreditsDelta ?? 0,
         params.reason,
         params.referenceId,
-        params.metadata ? JSON.stringify(params.metadata) : null,
+        JSON.stringify(params.metadata ?? null),
         nowMs,
+        params.userId,
+      ),
+    d1
+      .prepare(`UPDATE credit_wallets SET sub_credits=sub_credits+l.delta_sub,topup_credits=topup_credits+l.delta_topup,
+ sub_expires_at=CASE WHEN ? THEN ? ELSE sub_expires_at END,plan_tier=coalesce(?,plan_tier),updated_at=?
+ FROM credit_ledger AS l WHERE l.id=? AND l.user_id=credit_wallets.user_id`)
+      .bind(
+        Number(params.subExpiresAt !== undefined),
+        params.subExpiresAt ?? null,
+        params.planTier ?? null,
+        nowMs,
+        id,
       ),
   ]);
-
-  const afterRow = await d1
-    .prepare('SELECT * FROM credit_wallets WHERE user_id = ?')
-    .bind(params.userId)
-    .first<RawWalletRow>();
-
-  if (!afterRow) {
-    throw new Error(`Wallet missing after grant for user ${params.userId}`);
-  }
-
-  return { applied: true, snapshot: computeWalletSnapshot(afterRow, nowMs) };
+  return {
+    applied: result[0]?.meta.changes === 1,
+    snapshot: await readWallet(d1, params.userId, nowMs),
+  };
 }
