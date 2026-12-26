@@ -19,6 +19,15 @@ cd apps/web
 pnpm wrangler d1 execute aigameskills-db --remote --yes --file=../../packages/db/migrations/<migration>.sql
 ```
 
+## 2. 社区发布前核对
+
+- 旧库按顺序应用 `0004_community.sql` 和 `0005_delivery_kind.sql`。先检查 `community_requests` 及其 `delivery` 字段，避免重复执行已应用的 ALTER。迁移后核查 Skill 数、`requests_claimant` 索引及 `PRAGMA foreign_key_check`。不清空钱包、流水或 Skill。
+- 远程 MCP 需要 `OAUTH_KV` 绑定。发布前核对目标环境的 KV 及公开站点域名。授权入口为 `/authorize`，动态注册与令牌端点为 `/oauth/register` 和 `/oauth/token`。客户端使用 PKCE S256。
+- 复用 `BUCKET` 的 `private-community/` 前缀。保持整个桶的 r2.dev 和自定义域名公开读取关闭。旧的公开资源接口禁止读取该前缀，社区下载接口逐次鉴权。
+- 邮件使用 Resend。设置 `RESEND_API_KEY`、已验证发件地址 `MAIL_FROM` 和正确的 `SITE_URL`。在测试收件箱确认邮箱验证、交付和争议提醒确实送达。缺少发信配置时，邮件队列无法发送，新账号也不能通过邮件完成验证。
+- 确认每分钟的 Cron 已绑定。通过 `/admin/disputes` 核对邮件积压、逾期任务、冻结额与不符单数。未完成配置或出现账目异常时，可将 `COMMUNITY_BOUNTIES_PAUSED` 设为 `true`，暂停新悬赏且不干扰已认领的交付、结算或无偿求助。
+- 回退时先暂停新单，保留处理在途订单和私有存储权限的版本。不要将可读取任意 R2 键的旧版公开接口重新接入已有社区文件的桶。保留账本、冻结记录与交付材料。
+
 ## 3. 配置线上 Wrangler Secrets
 
 切勿将任何密钥写入代码库或 `wrangler.jsonc`。使用 `wrangler secret put` 逐项配置：

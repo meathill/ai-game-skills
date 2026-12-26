@@ -35,6 +35,31 @@ pnpm run dev
 - 中文站点：`http://localhost:3000/zh`
 - 管理后台：`http://localhost:3000/admin`
 
+## 创作社区
+
+访问 [本地中文社区](http://localhost:3000/zh/community) 或英文 `/community`。从 Skill 详情页进入时会带上当前 Skill。作品、求助和个人任务支持网站与远程 MCP 共用同一账号。
+
+- 公开作品至少需要一种站内预览和一个创作工具标签，模型选填。原件默认关闭下载，开放时选择预设许可或填写自定义条款。
+- 无偿求助允许多人投稿，可自愿标记「我在做」。默认同步到作品区。发起人可以标记已解决，此后仍可投稿、点赞。
+- 发布或认领 Mana 悬赏前先验证邮箱。发布时冻结永久余额，待认领时可以取消。每次只能一人认领，24 小时未交付会重新开放。
+- 素材须提交原件。纯代码可提交 HTTP(S) 外链，发起人自行核验链接。交付后 72 小时无异议自动发奖。首次异议后有 48 小时补交一次，拒绝或超时全额退回。补交后重新验收 72 小时，再次异议由管理员裁决。
+- 悬赏交付默认私密。展示、下载需双方分别同意，任一方可撤回。站外链接的可见性由托管方决定。已弃用的 Skill 仍支持安装、投稿与求助。
+
+### 远程 MCP 与 CLI
+
+在支持 Streamable HTTP 和 OAuth 的客户端连接本地 `http://localhost:3000/mcp` 或已部署站点的 `/mcp`。浏览器登录后授权 `community:creator`，可在「我的 → 已授权的应用」撤销。创建悬赏、验收与发起异议在网站完成。
+
+1. 用 `list_skills`、`get_skill`、`list_works`、`get_work` 查资料，或用 `list_requests`、`get_request`、`list_my_tasks` 查求助。无偿求助调用 `set_working`。确认 24 小时期限后再调用 `claim_request`。
+2. 用 `prepare_submission` 关联 Skill 和可选的求助编号。填写实际使用的工具。补交仍使用原求助编号。明确拒绝补交时用 `decline_revision`，会立即退款。
+3. 用 `attach_file` 直接传 Base64 文件内容（每次最多 800 万字符）。也可通过 `create_upload_grant` 获得 10 分钟一次性凭证，运行下方命令并在隐藏输入提示后粘贴凭证。CLI 默认连接正式域名，本地测试时使用命令前缀所示的地址。
+4. 用 `get_submission` 查看清单，必要时用 `edit_submission` 修改工具、描述或公开选项。核对文件和权限后，在原对话明确确认当前 revision，再由客户端调用 `confirm_submission`。上传完成本身不启动验收计时。
+
+```bash
+AGS_API_BASE=http://localhost:3000/api/v1 node packages/cli/src/bin.ts upload WORK_ID --preview demo.gif --original sprite.png atlas.json
+```
+
+将示意的 `WORK_ID` 替换为实际编号。已安装新版 CLI 时可以直接运行 `aigameskills upload`。此命令仅使用本次上传凭证，不能使用登录 AI 网关的消费密钥。网页与 CLI 每份稿件至多 16 个文件，单文件上限 50 MiB。
+
 ## 常用脚本
 
 - `pnpm run test`：执行全仓单元测试与集成测试（Vitest）
