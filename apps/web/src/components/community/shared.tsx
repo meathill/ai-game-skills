@@ -23,7 +23,7 @@ export type Viewer = {
 };
 export const BASE = '/api/v1/community/';
 export function path(t: Translate, query: Record<string, string> = {}) {
-  return t('/zh/community', '/community') + '?' + new URLSearchParams(query);
+  return `${t('/zh/community', '/community')}?${new URLSearchParams(query)}`;
 }
 export async function api<T>(route: string, body?: unknown): Promise<T> {
   const res = await fetch(

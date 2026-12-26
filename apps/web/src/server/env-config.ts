@@ -4,6 +4,7 @@ import type { CloudflareAccessConfig } from './auth/cloudflare-access.ts';
 export interface WorkerRuntimeBindings {
   DB: D1Database;
   OAUTH_KV?: KVNamespace;
+  COMMUNITY_BOUNTIES_PAUSED?: string;
   MAIL_FROM?: string;
   RESEND_API_KEY?: string;
   BUCKET?: R2Bucket;

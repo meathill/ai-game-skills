@@ -1,4 +1,5 @@
 import { ensureUserWallet } from './ledger.ts';
+import type { communityRequests } from './schema/community.ts';
 export const HOUR = 3600000;
 export class CommunityError extends Error {
   status: number;
@@ -7,32 +8,7 @@ export class CommunityError extends Error {
     this.status = status;
   }
 }
-export interface HelpRequest {
-  id: string;
-  skill_id: string;
-  owner: string;
-  delivery: 'assets' | 'code' | 'auto';
-  title: string;
-  description: string;
-  amount: number;
-  state:
-    | 'open'
-    | 'resolved'
-    | 'claimed'
-    | 'review'
-    | 'revision'
-    | 'review2'
-    | 'dispute'
-    | 'paid'
-    | 'refunded'
-    | 'cancelled';
-  claimant: string | null;
-  claim_id: string | null;
-  deadline: number | null;
-  version: number;
-  created: number;
-  updated: number;
-}
+export type HelpRequest = typeof communityRequests.$inferSelect;
 export function assertChanged(db: D1Database) {
   return db.prepare('INSERT INTO community_assertions SELECT 0 WHERE changes()<>1');
 }
@@ -72,7 +48,10 @@ function record(
     )
     .bind(crypto.randomUUID(), row.id, row.version, action, actor, reason, now);
   const notices = [...new Set([row.owner, row.claimant])]
-    .filter((id): id is string => !!id && id !== actor)
+    .filter(
+      (id): id is string =>
+        !!id && (id !== actor || ['paid', 'refunded', 'cancelled'].includes(action)),
+    )
     .map((user) =>
       db
         .prepare(
@@ -99,7 +78,7 @@ function ledger(
       user,
       delta,
       reason,
-      'bounty:' + id + (delta < 0 ? ':hold' : ':close'),
+      `bounty:${id}${delta < 0 ? ':hold' : ':close'}`,
       now,
     );
 }

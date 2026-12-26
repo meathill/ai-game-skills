@@ -47,7 +47,7 @@ export async function requestDetail(
   offset = 0,
 ) {
   const row = await db
-    .prepare(SELECT_REQUESTS + ' WHERE r.id=?')
+    .prepare(`${SELECT_REQUESTS} WHERE r.id=?`)
     .bind(user, id)
     .first<RequestView>();
   if (!row || (admin && row.state !== 'dispute')) throw new CommunityError('Not found', 404);

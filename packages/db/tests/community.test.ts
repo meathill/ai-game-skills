@@ -19,7 +19,7 @@ async function fixture() {
       .prepare(
         'INSERT INTO users(id,name,email,email_verified,created_at,updated_at) VALUES(?,?,?,1,1,1)',
       )
-      .bind(id, id, id + '@example.org')
+      .bind(id, id, `${id}@example.org`)
       .run();
     await ensureUserWallet(db, id);
   }

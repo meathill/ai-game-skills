@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
   review2: '再次验收 / Review revision',
   open: '重新开放 / Reopened',
   paid: '已发奖 / Paid',
+  cancelled: '已取消 / Cancelled',
   refunded: '已退款 / Refunded',
   dispute: '待裁决 / Disputed',
   reminder: '即将到期 / Deadline approaching',

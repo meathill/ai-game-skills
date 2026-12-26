@@ -83,7 +83,7 @@ export function oauthRoute(req: Request, env: WorkerRuntimeBindings, ctx: Execut
     clientRegistrationEndpoint: '/oauth/register',
     scopesSupported: [scope],
     requiredScopes: [scope],
-    resourceMetadata: { resource: origin + '/mcp', authorization_servers: [origin] },
+    resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin] },
     apiHandler: {
       fetch(request, env, ctx) {
         const { userId } = z.object({ userId: z.string() }).parse(ctx.props);

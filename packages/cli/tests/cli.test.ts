@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   installSkillToWorkspace,
   readProjectLockfile,
@@ -38,7 +38,13 @@ describe('@aigameskills/cli installer & incremental sync', () => {
           });
         }
         return Response.json({
-          skills: [{ slug: 'godot4-gdscript-idioms', version: remoteVersion }],
+          skills: [
+            {
+              slug: 'godot4-gdscript-idioms',
+              version: remoteVersion,
+              isDeprecated: remoteVersion === '1.0.0',
+            },
+          ],
         });
       };
 
@@ -60,6 +66,7 @@ describe('@aigameskills/cli installer & incremental sync', () => {
       );
 
       // Sync when unchanged -> 0 updated
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const sync1 = await syncWorkspaceSkills({
         projectRoot: tempProj,
         config: {
@@ -69,6 +76,11 @@ describe('@aigameskills/cli installer & incremental sync', () => {
         },
         fetchImpl: mockFetch,
       });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Deprecated'),
+        'godot4-gdscript-idioms',
+      );
+      warn.mockRestore();
       expect(sync1.updated).toEqual([]);
       expect(sync1.unchanged).toEqual(['godot4-gdscript-idioms']);
 

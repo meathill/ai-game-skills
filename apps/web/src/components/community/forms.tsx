@@ -58,7 +58,11 @@ interface Props {
   me: Viewer;
 }
 export function RequestForm({ t, skills, slug, me }: Props) {
-  const [amount, setAmount] = useState(0);
+  const draftKey = `help:${me.id}:${slug}`;
+  const [saved] = useState(
+    () => JSON.parse(sessionStorage.getItem(draftKey) ?? '{}') as Record<string, string>,
+  );
+  const [amount, setAmount] = useState(Number(saved.amount) || 0);
   const a = useAction();
   const [id] = useState(() => crypto.randomUUID());
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -66,25 +70,41 @@ export function RequestForm({ t, skills, slug, me }: Props) {
     const form = new FormData(e.currentTarget);
     void a.run(async () => {
       const req = await api<Job>('requests', { ...Object.fromEntries(form), amount, id });
+      sessionStorage.removeItem(draftKey);
       location.assign(path(t, { request: req.id }));
     });
   }
   return (
-    <form className={panel} onSubmit={submit}>
+    <form
+      className={panel}
+      onSubmit={submit}
+      onChange={(e) => {
+        const values = Object.fromEntries(new FormData(e.currentTarget));
+        sessionStorage.setItem(draftKey, JSON.stringify(values));
+      }}
+    >
       <h2 className="text-xl font-bold">{t('发布求助', 'Post a request')}</h2>
-      <SkillSelect {...{ skills, t, value: slug }} />
+      <SkillSelect {...{ skills, t, value: saved.slug ?? slug }} />
       <label className="block">
         {t('需求标题', 'Title')}
-        <input name="title" className={field} maxLength={160} required />
+        <input name="title" defaultValue={saved.title} className={field} maxLength={160} required />
       </label>
       <label className="block">
         {t('说明目标、交付文件和验收标准', 'Goal, deliverables and acceptance criteria')}
-        <textarea rows={5} className={field} maxLength={5000} name="description" required />
+        <textarea
+          defaultValue={saved.description}
+          rows={5}
+          className={field}
+          maxLength={5000}
+          name="description"
+          required
+        />
       </label>
       <label className="block">
         {t('悬赏金额 · 填 0 免费求助', 'Mana bounty · enter 0 for free help')}
         <input
           type="number"
+          name="amount"
           value={amount}
           min={0}
           max={me.available}
@@ -100,7 +120,7 @@ export function RequestForm({ t, skills, slug, me }: Props) {
         <>
           <label className="block">
             {t('交付类型', 'Deliverable')}
-            <select name="delivery" className={field} required defaultValue="">
+            <select name="delivery" className={field} required defaultValue={saved.delivery ?? ''}>
               <option value="">{t('请选择', 'Choose a type')}</option>
               <option value="assets">
                 {t('素材或混合项目 · 必须上传原件', 'Assets or mixed · files required')}

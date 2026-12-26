@@ -9,6 +9,7 @@ import {
 } from '@aigameskills/db';
 import { expect, it, vi } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
+import { createBetterAuth } from '../src/server/auth/better-auth.ts';
 import { dispatchNotices } from '../src/server/community/notify.ts';
 import { confirmWork, permission, prepareWork, readWork } from '../src/server/community/works.ts';
 
@@ -138,4 +139,39 @@ it('混合 Skill 的纯代码需求允许外链，交付要求以发起人的选
   expect((await readWork(db, draft.id, 'a')).link).toBe('https://example.com/demo');
   const assets = await setup(true, 'godot4-gdscript-idioms', 'assets');
   await expect(confirmWork(assets.db, 'b', assets.draft.id, 0)).rejects.toThrow();
+});
+
+it('验证码邮件包含实际回跳链接和收件人，使用模拟网关验证', async () => {
+  const url = 'https://example.org/api/auth/verify-email?token=local';
+  const auth = createBetterAuth(
+    {
+      DB: createInMemoryD1(),
+      MAIL_FROM: 'studio@example.org',
+      RESEND_API_KEY: 'mock',
+      BETTER_AUTH_SECRET: 'local-only-integration-test-secret-with-sufficient-length',
+    },
+    'https://example.org',
+  );
+  const send = vi.fn().mockResolvedValue(new Response('{}'));
+  vi.stubGlobal('fetch', send);
+  try {
+    const verify = auth.options.emailVerification.sendVerificationEmail;
+    await verify({
+      user: {
+        id: 'test',
+        name: 'Test',
+        email: 'dev@example.org',
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      url,
+      token: 'local',
+    });
+    const payload = JSON.parse(send.mock.calls[0]?.[1].body);
+    expect(payload.to).toEqual(['dev@example.org']);
+    expect(payload.text).toContain(url);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

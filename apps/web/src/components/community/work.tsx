@@ -31,7 +31,7 @@ function Code({ src }: { src: string }) {
   );
 }
 function Preview({ file, base }: { file: Asset; base: string }) {
-  const src = base + 'files/' + file.id;
+  const src = `${base}files/${file.id}`;
   if (file.mime.startsWith('image'))
     return (
       <img
@@ -133,7 +133,7 @@ export function WorkCard({
           {originals.map((file) => (
             <a
               key={file.id}
-              href={base + 'files/' + file.id}
+              href={`${base}files/${file.id}`}
               download={file.name}
               className="flex gap-2 items-center underline"
             >

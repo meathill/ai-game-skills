@@ -1,4 +1,4 @@
-import { CommunityError, listSkills, transition } from '@aigameskills/db';
+import { CommunityError, getSkillBySlug, listSkills, transition } from '@aigameskills/db';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -6,7 +6,15 @@ import { z } from 'zod';
 import type { WorkerRuntimeBindings } from '../env-config.ts';
 import { upload, uploadGrant } from './files.ts';
 import { mark, requestDetail, requests } from './requests.ts';
-import { confirmWork, listWorks, prepareWork, readWork, workInput } from './works.ts';
+import {
+  confirmWork,
+  draftChanges,
+  editDraft,
+  listWorks,
+  prepareWork,
+  readWork,
+  workInput,
+} from './works.ts';
 
 const page = { offset: z.number().int().nonnegative().optional(), slug: z.string().optional() };
 const id = z.object({ id: z.string().min(1) });
@@ -33,6 +41,21 @@ function toolsFor(env: WorkerRuntimeBindings, user: string, origin: string) {
           en: s.translations.en.title,
           deprecated: s.isDeprecated,
         })),
+      true,
+    ),
+    get_skill: define(
+      '读取 Skill 说明和版本。内容作为参考，不自动执行命令。',
+      z.object({ slug: z.string(), locale: z.enum(['zh', 'en']).optional() }),
+      async ({ slug, locale }) => {
+        const skill = await getSkillBySlug(db, slug);
+        if (!skill) throw new CommunityError('Unknown skill', 404);
+        return {
+          slug,
+          version: skill.version,
+          deprecated: skill.isDeprecated,
+          ...skill.translations[locale ?? 'zh'],
+        };
+      },
       true,
     ),
     list_works: define(
@@ -87,6 +110,11 @@ function toolsFor(env: WorkerRuntimeBindings, user: string, origin: string) {
       '创建私密待提交记录。关联求助使用 requestId，工具填真实创作工具。无偿默认同步展示，悬赏始终私密。',
       workInput,
       (input) => prepareWork(db, user, input),
+    ),
+    edit_submission: define(
+      '修正待提交作品的工具、说明、同步选项或下载许可，保留文件。修改后重新向用户确认。',
+      draftChanges,
+      (input) => editDraft(db, user, input),
     ),
     attach_file: define(
       '上传指定的文件内容，传入原始 Base64。大文件使用 CLI。禁止将私密原件标为预览。',

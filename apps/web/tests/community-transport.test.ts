@@ -54,12 +54,21 @@ it('远程 MCP 与 CLI 共享清单，旧确认失效，单次凭证不能重用
   await uploadFiles(args, token, send);
   await expect(uploadFiles(args, token, send)).rejects.toThrow();
   await expect(call('confirm_submission', { id, revision: 1, confirmed: true })).rejects.toThrow();
+  await call('edit_submission', {
+    id,
+    revision: 2,
+    tools: ['Stable Diffusion', 'Aseprite'],
+    title: 'Fixed label',
+  });
   const work = await readWork(db, id, 'a');
+  expect(work.revision).toBe(3);
+  expect(work.tools).toEqual(['Stable Diffusion', 'Aseprite']);
+  await expect(call('confirm_submission', { id, revision: 2, confirmed: true })).rejects.toThrow();
   const file = work.files.find((f) => f.role === 'original');
   expect(file).toBeDefined();
   await expect(readWork(db, id, '')).rejects.toThrow();
   for (let i = 0; i < 2; i++)
-    await call('confirm_submission', { id, revision: 2, confirmed: true });
+    await call('confirm_submission', { id, revision: 3, confirmed: true });
   expect((await readWork(db, id, '')).files).toHaveLength(1);
   await expect(serveFile(env, file?.id ?? '', '')).rejects.toThrow();
   expect(env.BUCKET.put).toHaveBeenCalledTimes(2);

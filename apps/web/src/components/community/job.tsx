@@ -106,7 +106,7 @@ export function RequestPage({
           </p>
         )}
         {history.map((h) => (
-          <p key={h.created + '-' + h.action} className="border-l-2 pl-3 text-sm">
+          <p key={`${h.created}-${h.action}`} className="border-l-2 pl-3 text-sm">
             {new Date(h.created).toLocaleString()} · {statusText(h.action, t)} {h.reason}
           </p>
         ))}

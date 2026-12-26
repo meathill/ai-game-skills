@@ -61,6 +61,7 @@ async function runCli(argv: string[]): Promise<void> {
       }>;
     };
     for (const s of data.skills) {
+      if (s.isDeprecated) console.warn('Deprecated / 不再推荐使用', s.slug);
       console.log(`[${s.category.padEnd(9)}] ${s.slug.padEnd(32)} v${s.version}  ${s.title}`);
     }
     return;

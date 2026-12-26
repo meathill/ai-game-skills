@@ -211,13 +211,13 @@ function Feed({
 }
 export function Hub({ params, t }: { params: Params; t: Translate }) {
   const { slug = '', request, work, tab = 'works' } = params;
-  const skills = useData<{ skills: Skill[] }>('/api/v1/skills?locale=' + t('zh', 'en'));
+  const skills = useData<{ skills: Skill[] }>(`/api/v1/skills?locale=${t('zh', 'en')}`);
   const viewer = useData<Viewer | null>('me');
   const offset = Number(params.offset) || 0;
   const task = useData<Detail>(
     request ? `requests/${encodeURIComponent(request)}?offset=${offset}` : '',
   );
-  const item = useData<Work>(work ? 'works/' + encodeURIComponent(work) : '');
+  const item = useData<Work>(work ? `works/${encodeURIComponent(work)}` : '');
   const error = skills.error || viewer.error || task.error || item.error;
   const me = viewer.data;
   const entries = skills.data?.skills;
@@ -262,7 +262,7 @@ export function Hub({ params, t }: { params: Params; t: Translate }) {
         ))}
       </div>
       {title && (
-        <a href={t('/zh', '') + '/skills/' + slug} className="underline">
+        <a href={`${t('/zh', '')}/skills/${slug}`} className="underline">
           {title} ↗
         </a>
       )}
@@ -306,7 +306,7 @@ export function Hub({ params, t }: { params: Params; t: Translate }) {
 }
 export function SkillCommunity({ slug, zh }: { slug: string; zh: boolean }) {
   const t: Translate = (cn, en) => (zh ? cn : en);
-  const { data } = useData<Work[]>('works?slug=' + slug);
+  const { data } = useData<Work[]>(`works?slug=${slug}`);
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap gap-3 items-center">

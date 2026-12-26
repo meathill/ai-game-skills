@@ -63,6 +63,22 @@ export async function communityApi(req: Request, env: WorkerRuntimeBindings, adm
             }),
           );
       }
+      if (resource === 'health' && get) {
+        const stats = await db
+          .prepare(`SELECT
+        (SELECT coalesce(sum(amount),0) FROM bounty_holds WHERE state='held') held,
+        (SELECT count(*) FROM community_requests WHERE deadline<=?) overdue,
+        (SELECT count(*) FROM community_requests r LEFT JOIN bounty_holds h ON h.request_id=r.id
+         WHERE r.amount>0 AND (h.amount IS NULL OR h.amount<>r.amount OR h.state<>CASE
+          WHEN r.state='paid' THEN 'paid' WHEN r.state IN ('cancelled','refunded') THEN 'returned' ELSE 'held' END)) mismatches`)
+          .bind(Date.now())
+          .first();
+        return result({
+          ...stats,
+          mailReady: Boolean(env.MAIL_FROM && env.RESEND_API_KEY),
+          paused: env.COMMUNITY_BOUNTIES_PAUSED === 'true',
+        });
+      }
       if (resource === 'mail' && get)
         return result(
           (
@@ -141,7 +157,12 @@ export async function communityApi(req: Request, env: WorkerRuntimeBindings, adm
         return result({ ok: true });
       }
       if (resource === 'requests') {
-        if (!id) return result(await openRequest(db, user, newRequest.parse(data)));
+        if (!id) {
+          const input = newRequest.parse(data);
+          if (input.amount && env.COMMUNITY_BOUNTIES_PAUSED === 'true')
+            throw new CommunityError('New bounties paused / 暂停发布新悬赏', 503);
+          return result(await openRequest(db, user, input));
+        }
         if (action === 'participation')
           return result(
             await mark(db, user, id, z.object({ enable: z.boolean() }).parse(data).enable),

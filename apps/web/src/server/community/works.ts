@@ -1,3 +1,4 @@
+import type { communityAssets, communityWorks } from '@aigameskills/db';
 import { assertChanged, atomic, CommunityError, getRequest, transition } from '@aigameskills/db';
 import { z } from 'zod';
 export const workInput = z.object({
@@ -12,33 +13,12 @@ export const workInput = z.object({
   downloads: z.boolean().optional(),
   license: z.string().max(2000).optional(),
 });
-export interface Asset {
-  id: string;
-  role: 'preview' | 'original';
-  mime: string;
-  name: string;
-  bytes: number;
-}
-interface Row {
-  id: string;
-  skill_id: string;
-  skill_version: string;
+export type Asset = Omit<typeof communityAssets.$inferSelect, 'work_id'>;
+interface Row extends Omit<typeof communityWorks.$inferSelect, 'created'> {
   slug: string;
-  author: string;
   name: string;
-  request_id: string | null;
-  claim_id: string | null;
-  round: number | null;
-  title: string;
-  description: string;
-  tools: string;
-  model: string;
-  link: string;
-  license: string;
-  gallery: number;
-  downloads: number;
-  revision: number;
-  submitted: number | null;
+  request_title: string | null;
+  recipient: string | null;
   owner: string | null;
   state: string | null;
   likes: number;
@@ -46,6 +26,59 @@ interface Row {
   media: number;
 }
 const tag = (name: string) => name.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
+function uniqueTools(names: string[]) {
+  const tools = new Map<string, string>();
+  for (const name of names) if (!tools.has(tag(name))) tools.set(tag(name), name);
+  return tools;
+}
+export const draftChanges = workInput
+  .omit({ requestId: true, slug: true })
+  .partial()
+  .extend({ id: z.string(), revision: z.number().int().nonnegative() });
+export async function editDraft(
+  db: D1Database,
+  user: string,
+  changes: z.infer<typeof draftChanges>,
+) {
+  const w = await findRow(db, changes.id, user);
+  if (w.author !== user || w.submitted) throw new CommunityError('Not an editable draft', 403);
+  const tools = uniqueTools(changes.tools ?? JSON.parse(w.tools));
+  const gallery = w.claim_id
+    ? 0
+    : w.request_id && changes.gallery !== undefined
+      ? Number(changes.gallery) * 3
+      : w.gallery;
+  const downloads = w.claim_id
+    ? 0
+    : changes.downloads === undefined
+      ? w.downloads
+      : Number(changes.downloads) * 3;
+  await atomic(db, [
+    db
+      .prepare(
+        `UPDATE community_works SET title=?,description=?,tools=?,model=?,link=?,gallery=?,downloads=?,license=?,revision=revision+1 WHERE id=? AND author=? AND revision=? AND submitted IS NULL`,
+      )
+      .bind(
+        changes.title ?? w.title,
+        changes.description ?? w.description,
+        JSON.stringify([...tools.values()]),
+        changes.model ?? w.model,
+        changes.link ?? w.link,
+        gallery,
+        downloads,
+        w.claim_id ? '' : (changes.license?.trim() ?? w.license),
+        w.id,
+        user,
+        changes.revision,
+      ),
+    assertChanged(db),
+    db.prepare('DELETE FROM community_tools WHERE work_id=?').bind(w.id),
+    ...Array.from(tools.keys(), (key) =>
+      db.prepare('INSERT INTO community_tools VALUES(?,?)').bind(w.id, key),
+    ),
+  ]);
+  return readWork(db, w.id, user);
+}
 export async function prepareWork(db: D1Database, user: string, input: z.input<typeof workInput>) {
   const w = workInput.parse(input);
   const skill = await db
@@ -64,8 +97,7 @@ export async function prepareWork(db: D1Database, user: string, input: z.input<t
       Number(req.deadline) <= Date.now())
   )
     throw new CommunityError('No active claim', 403);
-  const names = new Map<string, string>();
-  for (const name of w.tools) if (!names.has(tag(name))) names.set(tag(name), name);
+  const names = uniqueTools(w.tools);
   const id = crypto.randomUUID();
   await db.batch([
     db
@@ -95,16 +127,13 @@ export async function prepareWork(db: D1Database, user: string, input: z.input<t
   ]);
   return readWork(db, id, user);
 }
-const projection = `SELECT w.*,s.slug,u.name,r.owner,r.state,CASE r.delivery WHEN 'assets' THEN 1 WHEN 'code' THEN 0
+const projection = `SELECT w.*,s.slug,u.name,r.owner,r.state,r.title AS request_title,(SELECT name FROM users WHERE id=r.owner) recipient,CASE r.delivery WHEN 'assets' THEN 1 WHEN 'code' THEN 0
  ELSE s.modalities_json GLOB '*"image"*' OR s.modalities_json GLOB '*"audio"*' OR s.modalities_json GLOB '*"video"*' END AS media,
  (SELECT count(*) FROM community_likes l WHERE l.work_id=w.id) likes,
  EXISTS(SELECT 1 FROM community_likes l WHERE l.work_id=w.id AND l.user_id=?) liked
  FROM community_works w JOIN skills s ON w.skill_id=s.id JOIN users u ON w.author=u.id LEFT JOIN community_requests r ON w.request_id=r.id`;
 async function findRow(db: D1Database, id: string, user: string) {
-  const row = await db
-    .prepare(projection + ' WHERE w.id=?')
-    .bind(user, id)
-    .first<Row>();
+  const row = await db.prepare(`${projection} WHERE w.id=?`).bind(user, id).first<Row>();
   if (!row) throw new CommunityError('Work not found', 404);
   return row;
 }
@@ -134,6 +163,10 @@ async function present(db: D1Database, row: Row, user: string, admin = false, as
     model: row.model,
     submitted: row.submitted,
     requestId: row.request_id,
+    destination:
+      row.claim_id && !publicView
+        ? { title: row.request_title, recipient: row.recipient }
+        : undefined,
     revision: row.revision,
     likes: row.likes,
     liked: !!row.liked,
