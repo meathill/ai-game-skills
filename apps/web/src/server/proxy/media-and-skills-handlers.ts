@@ -216,6 +216,7 @@ export async function handleSkillsCatalogApi(
   return jsonProxyResponse({
     skills: skills.map((s) => ({
       slug: s.slug,
+      isDeprecated: s.isDeprecated,
       version: s.version,
       category: s.category,
       engines: s.engines,

@@ -173,6 +173,7 @@ function AdminSkillEditorPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             label="Slug (kebab-case)"
+            disabled={loadedSkill?.status === 'published'}
             value={draft.slug}
             onChange={(e) => setDraft({ ...draft, slug: e.target.value.trim() })}
           />
@@ -196,6 +197,7 @@ function AdminSkillEditorPage() {
             </label>
             <select
               id="skill-status-select"
+              disabled={loadedSkill?.status === 'published'}
               value={draft.status}
               onChange={(e) =>
                 setDraft({
@@ -209,6 +211,14 @@ function AdminSkillEditorPage() {
               <option value="draft">draft</option>
               <option value="archived">archived</option>
             </select>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={draft.isDeprecated ?? false}
+                onChange={(e) => setDraft({ ...draft, isDeprecated: e.target.checked })}
+              />{' '}
+              Deprecated · 不再推荐使用
+            </label>
           </div>
         </div>
 

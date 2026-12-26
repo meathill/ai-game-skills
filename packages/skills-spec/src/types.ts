@@ -59,6 +59,7 @@ export interface SkillLocalizedContent {
 export interface SkillDefinition {
   id: string;
   slug: string;
+  isDeprecated?: boolean;
   category: SkillCategorySlug;
   status: 'draft' | 'published' | 'archived';
   version: string;
@@ -93,6 +94,7 @@ export interface CompileSkillOptions {
 
 export interface CompiledSkillBundle {
   slug: string;
+  isDeprecated?: boolean;
   version: string;
   category: SkillCategorySlug;
   mode: SkillBundleMode;

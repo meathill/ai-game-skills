@@ -169,6 +169,7 @@ export function compileSkillBundle(
 
   return {
     slug: skill.slug,
+    isDeprecated: skill.isDeprecated,
     version: skill.version,
     category: skill.category,
     mode: options.mode,

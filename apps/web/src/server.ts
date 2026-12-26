@@ -4,6 +4,8 @@ import { createBetterAuth, getSessionUser } from './server/auth/better-auth.ts';
 import { AccessAuthError, verifyCloudflareAccessRequest } from './server/auth/cloudflare-access.ts';
 import { createStripeClient, processVerifiedStripeEvent } from './server/billing/stripe-service.ts';
 import { ensureDatabaseBootstrapped } from './server/bootstrap.ts';
+import { communityApi } from './server/community/api.ts';
+import { COMMUNITY_PREFIX } from './server/community/files.ts';
 import { extractAccessConfig, type WorkerRuntimeBindings } from './server/env-config.ts';
 import {
   handleChatCompletionsProxy,
@@ -38,6 +40,10 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    if (pathname.startsWith('/api/v1/community/')) {
+      await ensureDatabaseBootstrapped(env.DB);
+      return communityApi(request, env);
+    }
     if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
       return new Response(null, {
         status: 204,
@@ -71,6 +77,8 @@ export default {
           request,
           extractAccessConfig(env),
         );
+        if (pathname.startsWith('/admin/api/community/'))
+          return communityApi(request, env, verifiedAdmin.email);
         if (pathname.startsWith('/admin/api/')) {
           return handleAdminSubpathApi(request, env, verifiedAdmin);
         }
@@ -157,6 +165,7 @@ export default {
 
     if (pathname.startsWith('/api/v1/assets/') && request.method === 'GET') {
       const assetKey = pathname.slice('/api/v1/assets/'.length);
+      if (assetKey.startsWith(COMMUNITY_PREFIX)) return new Response('Not found', { status: 404 });
       if (assetKey === 'mock-sprite-preview') {
         return new Response(DEV_MOCK_SPRITE_SVG, {
           headers: {

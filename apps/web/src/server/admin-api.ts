@@ -108,6 +108,16 @@ export async function handleAdminSubpathApi(
     if (errors.length > 0) {
       return Response.json({ error: `Validation failed: ${errors.join('; ')}` }, { status: 400 });
     }
+    const published = await env.DB.prepare(
+      "SELECT slug FROM skills WHERE (id=? OR slug=?) AND status='published'",
+    )
+      .bind(body.skill.id, body.skill.slug)
+      .first<string>('slug');
+    if (published && (body.skill.slug !== published || body.skill.status !== 'published'))
+      return Response.json(
+        { error: 'Keep published slug and status. Use Deprecated instead.' },
+        { status: 409 },
+      );
     await upsertSkillDefinition(env.DB, body.skill);
     return Response.json({ ok: true, slug: body.skill.slug });
   }

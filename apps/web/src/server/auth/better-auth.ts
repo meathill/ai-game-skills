@@ -53,7 +53,13 @@ export function createBetterAuth(env: WorkerRuntimeBindings, requestOrigin: stri
 export async function getSessionUser(
   request: Request,
   env: WorkerRuntimeBindings,
-): Promise<{ id: string; name: string; email: string; image?: string | null } | null> {
+): Promise<{
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image?: string | null;
+} | null> {
   try {
     const auth = createBetterAuth(env, new URL(request.url).origin);
     const session = await auth.api.getSession({ headers: request.headers });

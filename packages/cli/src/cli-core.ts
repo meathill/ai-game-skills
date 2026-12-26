@@ -113,6 +113,7 @@ export async function installSkillToWorkspace(params: {
   }
 
   const bundle = (await res.json()) as CompiledSkillBundle;
+  if (bundle.isDeprecated) console.warn('Deprecated / 不再推荐使用', bundle.slug);
   const { agent, skillsDir } = detectAgentSkillRoot(params.projectRoot, params.agent);
   const targetSkillDir = join(skillsDir, bundle.slug);
 
@@ -159,8 +160,11 @@ export async function syncWorkspaceSkills(params: {
   }
 
   const catalog = (await catalogRes.json()) as {
-    skills: Array<{ slug: string; version: string }>;
+    skills: Array<{ slug: string; isDeprecated?: boolean; version: string }>;
   };
+  for (const skill of catalog.skills)
+    if (skill.isDeprecated && installedSlugs.includes(skill.slug))
+      console.warn('Deprecated / 不再推荐使用', skill.slug);
   const remoteVersions = new Map(catalog.skills.map((s) => [s.slug, s.version]));
 
   const updated: string[] = [];

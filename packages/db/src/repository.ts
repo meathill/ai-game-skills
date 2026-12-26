@@ -11,6 +11,7 @@ import {
 } from '@aigameskills/skills-spec';
 
 interface RawSkillRow {
+  deprecated: number;
   id: string;
   slug: string;
   category_slug: SkillCategorySlug;
@@ -103,6 +104,7 @@ function hydrateSkills(
 
     return {
       id: row.id,
+      isDeprecated: !!row.deprecated,
       slug: row.slug,
       category: row.category_slug,
       status: row.status,
@@ -159,7 +161,7 @@ export async function listSkills(
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   const query = `
-    SELECT s.*, c.slug AS category_slug
+    SELECT s.*, c.slug AS category_slug, EXISTS(SELECT 1 FROM skill_deprecations d WHERE d.skill_id=s.id) deprecated
     FROM skills s
     JOIN categories c ON c.id = s.category_id
     ${whereClause}
@@ -213,7 +215,7 @@ export async function getSkillBySlug(
   const statusSql = includeDrafts ? '' : "AND s.status = 'published'";
   const row = await d1
     .prepare(
-      `SELECT s.*, c.slug AS category_slug
+      `SELECT s.*, c.slug AS category_slug, EXISTS(SELECT 1 FROM skill_deprecations d WHERE d.skill_id=s.id) deprecated
        FROM skills s
        JOIN categories c ON c.id = s.category_id
        WHERE s.slug = ? ${statusSql}`,
@@ -339,6 +341,16 @@ export async function upsertSkillDefinition(
     .bind(skill.slug)
     .first<{ id: string }>();
   const effectiveSkillId = storedRow?.id ?? skill.id;
+  if (skill.isDeprecated !== undefined)
+    statements.push(
+      d1
+        .prepare(
+          skill.isDeprecated
+            ? 'INSERT OR IGNORE INTO skill_deprecations VALUES(?)'
+            : 'DELETE FROM skill_deprecations WHERE skill_id=?',
+        )
+        .bind(effectiveSkillId),
+    );
 
   for (const locale of ['en', 'zh'] as const) {
     const tr = skill.translations[locale];
