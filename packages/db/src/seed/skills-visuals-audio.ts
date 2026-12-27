@@ -1,4 +1,5 @@
 import type { SkillDefinition } from '@aigameskills/skills-spec';
+import { SLICE_SPRITESHEET } from './slice-spritesheet.ts';
 
 export const VISUALS_AND_AUDIO_SKILLS: SkillDefinition[] = [
   {
@@ -6,7 +7,7 @@ export const VISUALS_AND_AUDIO_SKILLS: SkillDefinition[] = [
     slug: 'pixel-sprite-animator',
     category: 'visuals',
     status: 'published',
-    version: '1.3.0',
+    version: '1.4.0',
     engines: ['godot4', 'unity', 'phaser'],
     modalities: ['image', 'code'],
     stats: { tokenEfficiency: 9, autonomy: 9, complexity: 7 },
@@ -26,9 +27,9 @@ Eliminate blurry "mixels" (inconsistent pixel sizes) and drifting character prop
 ## Workflow Rules
 1. **Lock Grid & Palette First**: Specify target cell size (\`32x32\` or \`64x64\`), orthographic camera angle (top-down 3/4 RPG vs side-scroller), and a strict 12-to-16 swatch hex palette before invoking image generation.
 2. **Generate Solid Keyframes on Chroma Magenta**: Request crisp, nearest-neighbor silhouettes on flat \`#FF00FF\` background with zero anti-aliasing along outer contours.
-3. **Run Grid Normalization**: Pass generated frames through \`scripts/slice-spritesheet.ts\` to snap centroids to baseline pixels and export engine-ready metadata (Godot \`SpriteFrames\` \`.tres\` or Phaser Atlas JSON).`,
+3. Save a PNG in the installed skill folder. With Node 24 run \`npm install --no-save pngjs\`, then \`node scripts/slice-spritesheet.ts input.png atlas 4 1 64\`. The last arguments are columns, rows and output cell size. Inspect atlas.png and atlas.json (Phaser). Check weapon tips, outlines and feet. Regenerate touching silhouettes.`,
         playgroundPromptTemplate:
-          'Generate a crisp 16-bit pixel art 4-frame idle & attack sprite strip on flat #FF00FF chroma background, zero anti-aliasing, consistent 32x32 grid proportions for: {{input}}',
+          'Generate a crisp 16-bit pixel art 4-frame horizontal side view walk cycle, four distinct evenly spaced poses facing right, generous margins on flat #FF00FF chroma background, zero anti-aliasing, consistent square cells for: {{input}}',
         playgroundInputLabel: 'Character Archetype & Weapon',
         playgroundDefaultInput: 'Clockwork corgi knight wielding a glowing brass wrench',
         seoTitle: 'Pixel Sprite Animator AI Skill - AI Game Skills',
@@ -41,14 +42,14 @@ Eliminate blurry "mixels" (inconsistent pixel sizes) and drifting character prop
         summary:
           '锁定 16 色调色板与等距基准线，生成零杂色（No Mixels）的四方向行走/攻击序列帧并导出引擎图集。',
         skillMarkdown: `## 核心目标
-彻底解决 AI 直接生成像素序列帧时常见的「像素颗粒大小不一（Mixels）」、「角色每帧身高漂移」以及「半透明抗锯齿脏边」三大痛点。
+用统一网格和切帧工具改善 AI 直接生成像素序列帧时常见的「像素颗粒大小不一（Mixels）」、「角色每帧身高漂移」以及「半透明抗锯齿脏边」三大痛点。
 
 ## 执行准则
 1. **先锁网格与色板**：调用图像接口前，显式声明单帧尺寸（\`32x32\` 或 \`64x64\`）、视角（俯视 3/4 JRPG 或横版平台）及最多 16 色的 Hex 色板。
 2. **纯色品红底零羽化轮廓**：强制指定纯平 \`#FF00FF\` 背景与硬边缘（1px 深色外轮廓），禁止环境雾气与柔光溢出。
-3. **像素质心对齐切帧**：执行 \`scripts/slice-spritesheet.ts\` 对齐脚底基准线（Baseline Pixel），直接导出 Godot 4 \`SpriteFrames\` 或 Phaser 图集 JSON。`,
+3. 将 PNG 放到安装后的技能目录，请助手在这里用 Node 24 执行 npm install --no-save pngjs，再执行 node scripts/slice-spritesheet.ts input.png atlas 4 1 64。末尾分别是列数、行数、输出单格尺寸。检查 atlas.png 和 Phaser 图集 atlas.json，核对脚底、轮廓与武器尖端。若人物相连请留白重新出图。`,
         playgroundPromptTemplate:
-          'Generate a crisp 16-bit pixel art 4-frame idle & attack sprite strip on flat #FF00FF chroma background, zero anti-aliasing, consistent 32x32 grid proportions for: {{input}}',
+          'Generate a crisp 16-bit pixel art 4-frame horizontal side view walk cycle, four distinct evenly spaced poses facing right, generous margins on flat #FF00FF chroma background, zero anti-aliasing, consistent square cells for: {{input}}',
         playgroundInputLabel: '角色设定与手持武器',
         playgroundDefaultInput: '手持发光黄铜扳手的发条柯基骑士',
         seoTitle: '像素精灵序列帧切图 AI Skill - AI Game Skills',
@@ -56,6 +57,11 @@ Eliminate blurry "mixels" (inconsistent pixel sizes) and drifting character prop
       },
     },
     files: [
+      {
+        path: 'scripts/slice-spritesheet.ts',
+        kind: 'script',
+        content: SLICE_SPRITESHEET,
+      },
       {
         path: 'scripts/generate-spritesheet.ts',
         kind: 'script',
