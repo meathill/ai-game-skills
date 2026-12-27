@@ -1,4 +1,4 @@
-import { CATEGORY_METADATA } from '@aigameskills/skills-spec';
+import { CATEGORY_METADATA, CLI_COMMAND } from '@aigameskills/skills-spec';
 import {
   ArrowLeftIcon,
   ArrowSquareOutIcon,
@@ -49,7 +49,7 @@ function SkillDetailPage() {
 
   const localized = skill.translations[locale];
   const categoryMeta = CATEGORY_METADATA[skill.category];
-  const installCmd = `npx aigameskills add ${skill.slug}`;
+  const installCmd = `${CLI_COMMAND} add ${skill.slug}`;
   const hasAttribution = Boolean(
     skill.authorName ||
       skill.sourceUrl ||
@@ -200,16 +200,20 @@ function SkillDetailPage() {
             </div>
           )}
 
-          {/* CLI Install Bar + BYOK Download */}
+          <p className="text-sm">
+            {locale === 'zh'
+              ? `请在游戏项目中让 Codex 执行下面的命令（需要 Node.js 24+）。安装后新开对话，输入 $${skill.slug} 和你的需求。`
+              : `Ask Codex to run this in your game project (Node.js 24+). Start a new chat with $${skill.slug} and your request.`}
+          </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex flex-1 items-center justify-between gap-2 border-2 border-[var(--ags-ink)] bg-[var(--ags-crt-bg)] px-4 py-2.5 text-[var(--ags-crt-fg)]">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-2 border-2 border-[var(--ags-ink)] bg-[var(--ags-crt-bg)] px-4 py-2.5 text-[var(--ags-crt-fg)]">
               <span className="ags-font-mono flex items-center gap-2 text-xs sm:text-sm overflow-x-auto">
                 <TerminalWindowIcon
                   size={16}
                   weight="bold"
                   className="shrink-0 text-[var(--ags-crt-phosphor)]"
                 />
-                <code>{installCmd}</code>
+                <code className="break-all">{installCmd}</code>
               </span>
               <button
                 type="button"

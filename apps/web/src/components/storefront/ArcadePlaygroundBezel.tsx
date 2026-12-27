@@ -7,7 +7,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { Link, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
 
 interface ArcadePlaygroundBezelProps {
@@ -33,6 +33,13 @@ export function ArcadePlaygroundBezel({
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastChargedMana, setLastChargedMana] = useState<number | null>(null);
+
+  const draftKey = 'playground:' + skill.slug;
+  useEffect(() => {
+    const draft = sessionStorage.getItem(draftKey);
+    setUserInput(draft ?? localized.playgroundDefaultInput);
+    if (draft !== null && isAuthenticated) sessionStorage.removeItem(draftKey);
+  }, [draftKey, localized.playgroundDefaultInput, isAuthenticated]);
 
   async function handleRunPlayground() {
     setIsRunning(true);
@@ -149,7 +156,9 @@ export function ArcadePlaygroundBezel({
               htmlFor="playground-apikey"
               className="ags-font-hud block text-[11px] text-[var(--ags-crt-muted)] mb-1"
             >
-              OPTIONAL: PASTE AGS_API_KEY (OR SIGN IN FOR 50 FREE STARTER MANA)
+              {locale === 'zh'
+                ? '已有密钥可在这里粘贴，也可以直接登录试跑'
+                : 'Use your AGS_API_KEY or sign in below'}
             </label>
             <input
               id="playground-apikey"
@@ -176,10 +185,14 @@ export function ArcadePlaygroundBezel({
           {!isAuthenticated && !apiKeyOverride.trim() && (
             <Link
               to={localePath(locale, '/dashboard')}
+              onClick={() => {
+                sessionStorage.setItem(draftKey, userInput);
+                sessionStorage.setItem('communityReturn', location.pathname);
+              }}
               className="ags-font-hud text-xs text-[var(--ags-coin-amber)] underline"
             >
               {locale === 'zh'
-                ? '> 登录即可免费领取 50 Mana 立即在线试跑'
+                ? '> 登录后回到这里试跑，新用户赠 50 Mana'
                 : '> Sign in for 50 free Mana to run live'}
             </Link>
           )}
@@ -193,13 +206,21 @@ export function ArcadePlaygroundBezel({
           </div>
         )}
 
-        {/* Sprite Image Preview */}
+        {imageUrl && (
+          <a
+            className="ags-btn-arcade ags-btn-secondary text-sm"
+            href={imageUrl}
+            download={skill.slug + '-preview'}
+          >
+            {locale === 'zh' ? '下载生成结果' : 'Download image'}
+          </a>
+        )}
         {imageUrl && (
           <div className="space-y-2">
             <div className="ags-sprite-checkerboard border-2 border-[var(--ags-crt-phosphor)]/60 p-6 flex items-center justify-center">
               <img
                 src={imageUrl}
-                alt="Generated pixel sprite preview"
+                alt={localized.title}
                 className="ags-pixel-crisp max-h-56 w-auto object-contain"
               />
             </div>

@@ -10,6 +10,7 @@ import {
   type SkillLocalizedContent,
 } from './types.ts';
 
+export const CLI_COMMAND = 'npx https://aigameskills.com/aigameskills-0.1.0.tgz';
 const DEFAULT_API_BASE_URL = 'https://aigameskills.com/api/v1';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COMMIT_HASH_PATTERN = /^[0-9a-f]{7,40}$/i;
@@ -102,7 +103,7 @@ export function buildSkillMarkdownDocument(
           '',
           `- Base URL: \`${apiBaseUrl}\``,
           '- Auth Header: `Authorization: Bearer $AGS_API_KEY`',
-          `- Sync Command: \`npx aigameskills sync\``,
+          `- Sync Command: \`${CLI_COMMAND} sync\``,
         ].join('\n')
       : [
           '',
@@ -110,7 +111,7 @@ export function buildSkillMarkdownDocument(
           '## BYOK Configuration (Manual Mode)',
           '',
           '- Configure your own upstream provider endpoints and keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `FAL_KEY`) in `.env` before running bundled scripts.',
-          `- Switch to zero-setup unified Mana credits anytime with \`npx aigameskills add ${skill.slug}\`.`,
+          `- Switch to zero-setup unified Mana credits anytime with \`${CLI_COMMAND} add ${skill.slug}\`.`,
         ].join('\n');
 
   return `${headerLines.join('\n')}${localized.skillMarkdown.trim()}\n${runtimeFooter}\n`;
@@ -122,7 +123,7 @@ export function buildRuntimeConfigSnippet(mode: SkillBundleMode, apiBaseUrl: str
       `const AGS_API_BASE = process.env.AGS_API_BASE ?? '${apiBaseUrl}';`,
       'const AGS_API_KEY = process.env.AGS_API_KEY;',
       'if (!AGS_API_KEY) {',
-      '  throw new Error("Missing AGS_API_KEY. Run `npx aigameskills login` or export AGS_API_KEY.");',
+      '  throw new Error("Missing AGS_API_KEY. Set AGS_API_KEY.");',
       '}',
     ].join('\n');
   }
@@ -158,7 +159,12 @@ export function compileSkillBundle(
 
   for (const file of skill.files) {
     const transformedContent = file.content.includes(ENDPOINT_PLACEHOLDER)
-      ? file.content.replaceAll(ENDPOINT_PLACEHOLDER, runtimeSnippet)
+      ? (options.mode === 'byok'
+          ? file.content
+              .replaceAll('AGS_API_BASE', 'UPSTREAM_API_BASE')
+              .replaceAll('AGS_API_KEY', 'UPSTREAM_API_KEY')
+          : file.content
+        ).replaceAll(ENDPOINT_PLACEHOLDER, runtimeSnippet)
       : file.content;
 
     compiledFiles.push({
@@ -175,6 +181,6 @@ export function compileSkillBundle(
     mode: options.mode,
     locale: options.locale,
     files: compiledFiles,
-    installCommand: `npx aigameskills add ${skill.slug}`,
+    installCommand: `${CLI_COMMAND} add ${skill.slug}`,
   };
 }

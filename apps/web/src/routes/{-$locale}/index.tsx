@@ -1,5 +1,6 @@
 import {
   CATEGORY_METADATA,
+  CLI_COMMAND,
   SKILL_CATEGORIES,
   type SkillCategorySlug,
 } from '@aigameskills/skills-spec';
@@ -52,7 +53,7 @@ function LandingPage() {
   const { skills } = Route.useLoaderData();
   const [hasCopiedHeroCli, setHasCopiedHeroCli] = useState(false);
 
-  const heroCli = 'npx aigameskills add roguelike-dungeon-architect';
+  const heroCli = `${CLI_COMMAND} add roguelike-dungeon-architect`;
   const featuredSkills = skills.slice(0, 6);
 
   function handleCopyHeroCli() {
@@ -127,7 +128,7 @@ function LandingPage() {
             <div className="ags-font-mono space-y-1.5 text-xs text-[var(--ags-crt-muted)]">
               <p>* Auto-detects Claude Code, Antigravity, Cursor &amp; Codex</p>
               <p>* Pre-wires unified AGS_API_KEY for LLM + Sprites + SFX + Video</p>
-              <p>* Run `npx aigameskills sync` anytime to upgrade all skills</p>
+              <p>* {CLI_COMMAND} sync</p>
             </div>
           </div>
         </div>
@@ -244,8 +245,8 @@ function LandingPage() {
               <li>
                 *{' '}
                 {locale === 'zh'
-                  ? '一行 `npx aigameskills sync` 自动增量升级全项目已装游戏卡带'
-                  : 'One-command `npx aigameskills sync` keeps every project skill up to date'}
+                  ? '用 sync 命令更新项目已安装的卡带'
+                  : 'Use sync to update the installed skills in this project'}
               </li>
             </ul>
           </div>

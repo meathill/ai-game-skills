@@ -1,3 +1,4 @@
+import { CLI_COMMAND } from '@aigameskills/skills-spec';
 import {
   CoinsIcon,
   CopyIcon,
@@ -11,6 +12,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 import { localePath, resolveLocale } from '../../../lib/i18n.ts';
+import { readPlaygroundReturn } from '../../../lib/playground-return.ts';
 import {
   createDashboardApiKeyFn,
   fetchDashboardDataFn,
@@ -33,7 +35,7 @@ function PlayerDashboardPage() {
   const revokeKeyFn = useServerFn(revokeDashboardApiKeyFn);
   const portalFn = useServerFn(openStripePortalFn);
 
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,7 +67,7 @@ function PlayerDashboardPage() {
         setAuthError(errBody.message ?? `Authentication failed (${res.status})`);
       } else {
         const next = sessionStorage.getItem('communityReturn');
-        if (next && /^\/(zh\/)?community(\?|$)/.test(next)) {
+        if (next && (readPlaygroundReturn(next) || /^\/(zh\/)?community(\?|$)/.test(next))) {
           sessionStorage.removeItem('communityReturn');
           location.assign(next);
           return;
@@ -106,7 +108,7 @@ function PlayerDashboardPage() {
         <div className="ags-cartridge p-6 sm:p-8 space-y-5">
           <div className="space-y-1">
             <span className="ags-font-hud text-xs text-[var(--ags-ink-muted)]">
-              PLAYER AUTHENTICATION
+              {locale === 'zh' ? '开发者账号' : 'PLAYER AUTHENTICATION'}
             </span>
             <h1 className="ags-font-pixel-display text-3xl">
               {authMode === 'signup'
@@ -123,7 +125,7 @@ function PlayerDashboardPage() {
             {authMode === 'signup' && (
               <div>
                 <label htmlFor="auth-name" className="ags-font-hud block text-xs mb-1">
-                  STUDIO / HANDLE
+                  {locale === 'zh' ? '工作室或昵称' : 'STUDIO / HANDLE'}
                 </label>
                 <input
                   id="auth-name"
@@ -139,7 +141,7 @@ function PlayerDashboardPage() {
 
             <div>
               <label htmlFor="auth-email" className="ags-font-hud block text-xs mb-1">
-                EMAIL
+                {locale === 'zh' ? '邮箱' : 'EMAIL'}
               </label>
               <input
                 id="auth-email"
@@ -154,7 +156,7 @@ function PlayerDashboardPage() {
 
             <div>
               <label htmlFor="auth-password" className="ags-font-hud block text-xs mb-1">
-                PASSWORD (MIN 8 CHARS)
+                {locale === 'zh' ? '密码（至少 8 位）' : 'PASSWORD (MIN 8 CHARS)'}
               </label>
               <input
                 id="auth-password"
@@ -175,10 +177,16 @@ function PlayerDashboardPage() {
               className="ags-btn-arcade ags-btn-primary ags-font-hud w-full py-2.5 text-xs"
             >
               {isSubmittingAuth
-                ? 'WORKING...'
+                ? locale === 'zh'
+                  ? '请稍候…'
+                  : 'WORKING...'
                 : authMode === 'signup'
-                  ? 'INSERT COIN & START (+50 MANA)'
-                  : 'SIGN IN'}
+                  ? locale === 'zh'
+                    ? '注册并领取 50 Mana'
+                    : 'INSERT COIN & START (+50 MANA)'
+                  : locale === 'zh'
+                    ? '登录'
+                    : 'SIGN IN'}
             </button>
           </form>
 
@@ -188,8 +196,12 @@ function PlayerDashboardPage() {
             className="ags-font-hud w-full text-center text-xs underline cursor-pointer"
           >
             {authMode === 'signup'
-              ? 'Already have an account? Sign in'
-              : 'Need an account? Sign up for 50 free Mana'}
+              ? locale === 'zh'
+                ? '已有账号？登录'
+                : 'Already have an account? Sign in'
+              : locale === 'zh'
+                ? '还没有账号？注册领取 50 Mana'
+                : 'Need an account? Sign up for 50 free Mana'}
           </button>
         </div>
       </div>
@@ -285,7 +297,7 @@ function PlayerDashboardPage() {
               UNIFIED PROXY API KEYS (`AGS_API_KEY`)
             </h2>
             <p className="text-xs text-[var(--ags-ink-muted)] mt-0.5">
-              Use with `npx aigameskills login &lt;key&gt;` or `https://aigameskills.com/api/v1`
+              Use with `{CLI_COMMAND} login &lt;key&gt;` or `https://aigameskills.com/api/v1`
             </p>
           </div>
 

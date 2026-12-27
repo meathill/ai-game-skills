@@ -1,5 +1,6 @@
 import {
   CATEGORY_METADATA,
+  CLI_COMMAND,
   type SkillDefinition,
   type SupportedLocale,
 } from '@aigameskills/skills-spec';
@@ -55,7 +56,7 @@ export function SkillCartridgeCard({ skill, locale, slotIndex }: SkillCartridgeC
   const localized = skill.translations[locale];
   const categoryMeta = CATEGORY_METADATA[skill.category];
   const accentColor = CATEGORY_COLOR_VAR[skill.category];
-  const cliCommand = `npx aigameskills add ${skill.slug}`;
+  const cliCommand = `${CLI_COMMAND} add ${skill.slug}`;
   const slotNumber = String(slotIndex + 1).padStart(2, '0');
 
   function handleCopyCliCommand() {

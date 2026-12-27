@@ -1,3 +1,4 @@
+import { CLI_COMMAND } from '@aigameskills/skills-spec';
 import { GameControllerIcon, ShieldCheckIcon, TerminalWindowIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router';
 import { StorefrontHeader } from '../../components/storefront/StorefrontHeader.tsx';
@@ -51,7 +52,7 @@ function StorefrontLayout() {
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <span className="ags-font-mono inline-flex items-center gap-1.5 border border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-2.5 py-1">
               <TerminalWindowIcon size={14} weight="bold" />
-              npx aigameskills list
+              {CLI_COMMAND} list
             </span>
             <Link to={localePath(locale, '/skills')} className="ags-font-hud hover:underline">
               {locale === 'zh' ? '全部卡带' : 'Directory'}
