@@ -156,6 +156,7 @@ export async function dispatchImageGeneration(
       prompt: input.prompt,
       image_size: input.size === '1024x256' ? 'landscape_16_9' : 'square_hd',
       num_images: 1,
+      output_format: 'png',
     }),
   });
 

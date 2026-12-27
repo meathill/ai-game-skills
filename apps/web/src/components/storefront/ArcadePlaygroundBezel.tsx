@@ -9,6 +9,7 @@ import {
 import { Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
+import { readDraft } from '../../lib/playground-return.ts';
 
 interface ArcadePlaygroundBezelProps {
   skill: SkillDefinition;
@@ -36,10 +37,8 @@ export function ArcadePlaygroundBezel({
 
   const draftKey = 'playground:' + skill.slug;
   useEffect(() => {
-    const draft = sessionStorage.getItem(draftKey);
-    setUserInput(draft ?? localized.playgroundDefaultInput);
-    if (draft !== null && isAuthenticated) sessionStorage.removeItem(draftKey);
-  }, [draftKey, localized.playgroundDefaultInput, isAuthenticated]);
+    setUserInput(readDraft(sessionStorage, skill.slug, localized.playgroundDefaultInput));
+  }, [skill.slug, localized.playgroundDefaultInput]);
 
   async function handleRunPlayground() {
     setIsRunning(true);
@@ -74,6 +73,7 @@ export function ArcadePlaygroundBezel({
         } else {
           setImageUrl(json.data?.[0]?.url ?? null);
           setLastChargedMana(json.ags_meta?.mana_charged ?? skill.playgroundCostMana);
+          sessionStorage.removeItem(draftKey);
           await router.invalidate();
         }
       } else {
@@ -99,6 +99,7 @@ export function ArcadePlaygroundBezel({
         } else {
           setTextOutput(json.choices?.[0]?.message?.content ?? '');
           setLastChargedMana(json.ags_meta?.mana_charged ?? skill.playgroundCostMana);
+          sessionStorage.removeItem(draftKey);
           await router.invalidate();
         }
       }
@@ -145,7 +146,11 @@ export function ArcadePlaygroundBezel({
             id="playground-input"
             rows={3}
             value={userInput}
-            onChange={(e) => setUserInput(e.target.value)}
+            onChange={(e) => {
+              setUserInput(e.target.value);
+              if (sessionStorage.getItem(draftKey) !== null)
+                sessionStorage.setItem(draftKey, e.target.value);
+            }}
             className="ags-font-mono w-full border-2 border-[var(--ags-crt-muted)]/40 bg-black/50 p-3 text-sm text-[var(--ags-crt-fg)] focus:border-[var(--ags-crt-phosphor)] focus:outline-none"
           />
         </div>
@@ -210,7 +215,10 @@ export function ArcadePlaygroundBezel({
           <a
             className="ags-btn-arcade ags-btn-secondary text-sm"
             href={imageUrl}
-            download={skill.slug + '-preview'}
+            download={
+              skill.slug +
+              (imageUrl.endsWith('mock-sprite-preview') ? '-preview.svg' : '-preview.png')
+            }
           >
             {locale === 'zh' ? '下载生成结果' : 'Download image'}
           </a>

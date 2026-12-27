@@ -99,3 +99,20 @@ describe('@aigameskills/ai-gateway usage & routing', () => {
     } satisfies Partial<UpstreamGatewayError>);
   });
 });
+
+it('角色图请求明确使用 PNG，下载后能直接交给切帧脚本', async () => {
+  const mockFetch: typeof fetch = async (_, init) => {
+    expect(JSON.parse(String(init?.body))).toMatchObject({ output_format: 'png', num_images: 1 });
+    return Response.json({
+      images: [{ url: 'https://assets.example.invalid/orc.png', content_type: 'image/png' }],
+    });
+  };
+  const image = await dispatchImageGeneration(
+    { prompt: 'orc sentry' },
+    { falApiKey: 'test' },
+    undefined,
+    '/api/v1/assets',
+    mockFetch,
+  );
+  expect(image.url).toMatch(/orc\.png$/);
+});

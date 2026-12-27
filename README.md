@@ -25,7 +25,7 @@ pnpm install
 # 2. 复制本地开发环境变量示例（默认开启本地沙盒预览与 localhost 后台调试门禁）
 cp apps/web/.dev.vars.example apps/web/.dev.vars
 
-# 3. 启动本地 Cloudflare Worker 开发服务器（首次访问自动初始化本地 D1 表结构并灌入 15 个预置游戏 Skills）
+# 3. 启动本地 Cloudflare Worker 开发服务器（首次访问自动初始化本地 D1 表结构并灌入预置游戏 Skills）
 pnpm run dev
 ```
 
@@ -34,6 +34,17 @@ pnpm run dev
 - 英文主站：`http://localhost:3000/`
 - 中文站点：`http://localhost:3000/zh`
 - 管理后台：`http://localhost:3000/admin`
+
+## 网页与 Codex 制作素材
+
+在 [像素角色](https://aigameskills.com/zh/skills/pixel-sprite-animator) 填写角色描述，登录后回到技能页试跑并下载结果。切帧需要 PNG。也可在游戏项目根目录使用 Node.js 24 运行以下命令，安装后新开对话并指定技能名。
+
+```bash
+npx https://aigameskills.com/aigameskills-0.1.0.tgz add pixel-sprite-animator --agent codex
+npx https://aigameskills.com/aigameskills-0.1.0.tgz add pixel-belt-stage --agent codex
+```
+
+构建和开发服务启动时，`scripts/pack-cli.ts` 将 CLI 打包到网站静态目录。更新 CLI 版本时同步修改 skills-spec 的 CLI_COMMAND。已有 D1 不会自动覆盖同名技能，改版后需按技能单独同步并验证下载包。
 
 ## 创作社区
 
