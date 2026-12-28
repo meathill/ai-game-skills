@@ -7,6 +7,8 @@ import {
   type SkillDefinition,
   type SkillFileAsset,
   type SkillLocalizedContent,
+  type SkillSummary,
+  type SkillSummaryLocalizedContent,
   type SupportedLocale,
 } from '@aigameskills/skills-spec';
 
@@ -33,19 +35,24 @@ interface RawSkillRow {
   upstream_branch: string | null;
   upstream_pr_url: string | null;
   upstream_synced_at: number | null;
+  updated_at: number;
+  file_count?: number;
 }
 
-interface RawTranslationRow {
+interface RawSummaryTranslationRow {
   skill_id: string;
   locale: SupportedLocale;
   title: string;
   summary: string;
+  seo_title: string;
+  seo_description: string;
+}
+
+interface RawTranslationRow extends RawSummaryTranslationRow {
   skill_markdown: string;
   playground_prompt_template: string;
   playground_input_label: string;
   playground_default_input: string;
-  seo_title: string;
-  seo_description: string;
 }
 
 interface RawFileRow {
@@ -53,6 +60,81 @@ interface RawFileRow {
   path: string;
   kind: 'script' | 'reference' | 'template';
   content: string;
+}
+
+function mapBaseSkillFields(row: RawSkillRow) {
+  return {
+    id: row.id,
+    isDeprecated: !!row.deprecated,
+    slug: row.slug,
+    category: row.category_slug,
+    status: row.status,
+    version: row.version,
+    engines: JSON.parse(row.engines_json) as GameEngineTag[],
+    modalities: JSON.parse(row.modalities_json) as AiModality[],
+    stats: {
+      tokenEfficiency: row.stat_token_efficiency,
+      autonomy: row.stat_autonomy,
+      complexity: row.stat_complexity,
+    },
+    playgroundCostMana: row.playground_cost_mana,
+    playgroundModelClass: row.playground_model_class,
+    featuredRank: row.featured_rank,
+    installCount: row.install_count,
+    authorName: row.author_name ?? null,
+    sourceUrl: row.source_url ?? null,
+    license: row.license ?? null,
+    upstreamCommit: row.upstream_commit ?? null,
+    upstreamBranch: row.upstream_branch ?? null,
+    upstreamPrUrl: row.upstream_pr_url ?? null,
+    upstreamSyncedAt: row.upstream_synced_at ?? null,
+    updatedAt: row.updated_at,
+  };
+}
+
+function hydrateSkillSummaries(
+  skillRows: RawSkillRow[],
+  translationRows: RawSummaryTranslationRow[],
+): SkillSummary[] {
+  const transBySkill = new Map<
+    string,
+    Partial<Record<SupportedLocale, SkillSummaryLocalizedContent>>
+  >();
+  for (const t of translationRows) {
+    const map = transBySkill.get(t.skill_id) ?? {};
+    map[t.locale] = {
+      locale: t.locale,
+      title: t.title,
+      summary: t.summary,
+      seoTitle: t.seo_title,
+      seoDescription: t.seo_description,
+    };
+    transBySkill.set(t.skill_id, map);
+  }
+
+  return skillRows.map((row) => {
+    const locales = transBySkill.get(row.id) ?? {};
+    const fallbackEn: SkillSummaryLocalizedContent = locales.en ?? {
+      locale: 'en',
+      title: row.slug,
+      summary: '',
+      seoTitle: row.slug,
+      seoDescription: '',
+    };
+    const fallbackZh: SkillSummaryLocalizedContent = locales.zh ?? {
+      ...fallbackEn,
+      locale: 'zh',
+    };
+
+    return {
+      ...mapBaseSkillFields(row),
+      fileCount: Number(row.file_count ?? 0),
+      translations: {
+        en: fallbackEn,
+        zh: fallbackZh,
+      },
+    };
+  });
 }
 
 function hydrateSkills(
@@ -103,30 +185,7 @@ function hydrateSkills(
     };
 
     return {
-      id: row.id,
-      isDeprecated: !!row.deprecated,
-      slug: row.slug,
-      category: row.category_slug,
-      status: row.status,
-      version: row.version,
-      engines: JSON.parse(row.engines_json) as GameEngineTag[],
-      modalities: JSON.parse(row.modalities_json) as AiModality[],
-      stats: {
-        tokenEfficiency: row.stat_token_efficiency,
-        autonomy: row.stat_autonomy,
-        complexity: row.stat_complexity,
-      },
-      playgroundCostMana: row.playground_cost_mana,
-      playgroundModelClass: row.playground_model_class,
-      featuredRank: row.featured_rank,
-      installCount: row.install_count,
-      authorName: row.author_name ?? null,
-      sourceUrl: row.source_url ?? null,
-      license: row.license ?? null,
-      upstreamCommit: row.upstream_commit ?? null,
-      upstreamBranch: row.upstream_branch ?? null,
-      upstreamPrUrl: row.upstream_pr_url ?? null,
-      upstreamSyncedAt: row.upstream_synced_at ?? null,
+      ...mapBaseSkillFields(row),
       translations: {
         en: fallbackEn,
         zh: fallbackZh,
@@ -144,10 +203,15 @@ export interface ListSkillsFilter {
   includeDrafts?: boolean;
 }
 
-export async function listSkills(
-  d1: D1Database,
-  filter: ListSkillsFilter = {},
-): Promise<SkillDefinition[]> {
+export interface SkillSitemapEntry {
+  slug: string;
+  updatedAt: number;
+}
+
+function buildSkillsWhereClause(filter: ListSkillsFilter): {
+  whereClause: string;
+  params: unknown[];
+} {
   const conditions: string[] = [];
   const params: unknown[] = [];
 
@@ -159,7 +223,95 @@ export async function listSkills(
     params.push(filter.category);
   }
 
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+  };
+}
+
+function applyInMemorySkillFilters<T extends SkillSummary>(
+  items: T[],
+  filter: ListSkillsFilter,
+): T[] {
+  let result = items;
+  if (filter.engine) {
+    const targetEngine = filter.engine;
+    result = result.filter((s) => s.engines.includes(targetEngine));
+  }
+  if (filter.modality) {
+    const targetModality = filter.modality;
+    result = result.filter((s) => s.modalities.includes(targetModality));
+  }
+  if (filter.search?.trim()) {
+    const keyword = filter.search.trim().toLowerCase();
+    result = result.filter(
+      (s) =>
+        s.slug.includes(keyword) ||
+        s.translations.en.title.toLowerCase().includes(keyword) ||
+        s.translations.en.summary.toLowerCase().includes(keyword) ||
+        s.translations.zh.title.toLowerCase().includes(keyword) ||
+        s.translations.zh.summary.toLowerCase().includes(keyword),
+    );
+  }
+  return result;
+}
+
+export async function listPublishedSkillSitemapEntries(
+  d1: D1Database,
+): Promise<SkillSitemapEntry[]> {
+  const { results } = await d1
+    .prepare(
+      `SELECT slug, updated_at
+       FROM skills
+       WHERE status = 'published'
+       ORDER BY COALESCE(featured_rank, 9999) ASC, install_count DESC, updated_at DESC`,
+    )
+    .all<{ slug: string; updated_at: number }>();
+
+  return results.map((row) => ({
+    slug: row.slug,
+    updatedAt: row.updated_at,
+  }));
+}
+
+export async function listSkillSummaries(
+  d1: D1Database,
+  filter: ListSkillsFilter = {},
+): Promise<SkillSummary[]> {
+  const { whereClause, params } = buildSkillsWhereClause(filter);
+  const query = `
+    SELECT s.*, c.slug AS category_slug,
+           EXISTS(SELECT 1 FROM skill_deprecations d WHERE d.skill_id=s.id) deprecated,
+           (SELECT COUNT(*) FROM skill_files f WHERE f.skill_id = s.id) AS file_count
+    FROM skills s
+    JOIN categories c ON c.id = s.category_id
+    ${whereClause}
+    ORDER BY COALESCE(s.featured_rank, 9999) ASC, s.install_count DESC, s.updated_at DESC
+  `;
+
+  const { results: skillRows } = await d1
+    .prepare(query)
+    .bind(...params)
+    .all<RawSkillRow>();
+
+  if (skillRows.length === 0) {
+    return [];
+  }
+
+  const { results: translationRows } = await d1
+    .prepare(
+      'SELECT skill_id, locale, title, summary, seo_title, seo_description FROM skill_translations',
+    )
+    .all<RawSummaryTranslationRow>();
+
+  return applyInMemorySkillFilters(hydrateSkillSummaries(skillRows, translationRows), filter);
+}
+
+export async function listSkills(
+  d1: D1Database,
+  filter: ListSkillsFilter = {},
+): Promise<SkillDefinition[]> {
+  const { whereClause, params } = buildSkillsWhereClause(filter);
   const query = `
     SELECT s.*, c.slug AS category_slug, EXISTS(SELECT 1 FROM skill_deprecations d WHERE d.skill_id=s.id) deprecated
     FROM skills s
@@ -182,29 +334,7 @@ export async function listSkills(
     .all<RawTranslationRow>();
   const { results: fileRows } = await d1.prepare('SELECT * FROM skill_files').all<RawFileRow>();
 
-  let hydrated = hydrateSkills(skillRows, translationRows, fileRows);
-
-  if (filter.engine) {
-    const targetEngine = filter.engine;
-    hydrated = hydrated.filter((s) => s.engines.includes(targetEngine));
-  }
-  if (filter.modality) {
-    const targetModality = filter.modality;
-    hydrated = hydrated.filter((s) => s.modalities.includes(targetModality));
-  }
-  if (filter.search?.trim()) {
-    const keyword = filter.search.trim().toLowerCase();
-    hydrated = hydrated.filter(
-      (s) =>
-        s.slug.includes(keyword) ||
-        s.translations.en.title.toLowerCase().includes(keyword) ||
-        s.translations.en.summary.toLowerCase().includes(keyword) ||
-        s.translations.zh.title.toLowerCase().includes(keyword) ||
-        s.translations.zh.summary.toLowerCase().includes(keyword),
-    );
-  }
-
-  return hydrated;
+  return applyInMemorySkillFilters(hydrateSkills(skillRows, translationRows, fileRows), filter);
 }
 
 export async function getSkillBySlug(

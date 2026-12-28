@@ -44,19 +44,22 @@ export interface SkillFileAsset {
   kind: 'script' | 'reference' | 'template';
 }
 
-export interface SkillLocalizedContent {
+export interface SkillSummaryLocalizedContent {
   locale: SupportedLocale;
   title: string;
   summary: string;
-  skillMarkdown: string;
-  playgroundPromptTemplate: string;
-  playgroundInputLabel: string;
-  playgroundDefaultInput: string;
   seoTitle: string;
   seoDescription: string;
 }
 
-export interface SkillDefinition {
+export interface SkillLocalizedContent extends SkillSummaryLocalizedContent {
+  skillMarkdown: string;
+  playgroundPromptTemplate: string;
+  playgroundInputLabel: string;
+  playgroundDefaultInput: string;
+}
+
+export interface SkillSummary {
   id: string;
   slug: string;
   isDeprecated?: boolean;
@@ -77,6 +80,12 @@ export interface SkillDefinition {
   upstreamBranch?: string | null;
   upstreamPrUrl?: string | null;
   upstreamSyncedAt?: number | null;
+  updatedAt?: number;
+  fileCount?: number;
+  translations: Record<SupportedLocale, SkillSummaryLocalizedContent>;
+}
+
+export interface SkillDefinition extends SkillSummary {
   translations: Record<SupportedLocale, SkillLocalizedContent>;
   files: SkillFileAsset[];
 }

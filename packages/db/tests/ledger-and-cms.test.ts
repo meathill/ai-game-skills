@@ -4,7 +4,9 @@ import {
   ensureUserWallet,
   getSkillBySlug,
   grantCreditsIdempotent,
+  listPublishedSkillSitemapEntries,
   listSkills,
+  listSkillSummaries,
   releaseReservedMana,
   reserveMana,
   SEED_SKILLS,
@@ -241,5 +243,47 @@ describe('@aigameskills/db dual-bucket Mana ledger & CMS seed', () => {
     await releaseReservedMana(d1, 'u_2', 20, now);
     const recheck = await ensureUserWallet(d1, 'u_2', 50, now);
     expect(recheck.availableCredits).toBe(25);
+  });
+
+  it('returns lightweight skill summaries without markdown/files and filters accurately', async () => {
+    const d1 = createInMemoryD1();
+    await seedDatabase(d1);
+
+    const summaries = await listSkillSummaries(d1);
+    expect(summaries.length).toBe(SEED_SKILLS.length);
+
+    const nb3 = summaries.find((s) => s.slug === 'nb3-pixel-scene-craft');
+    expect(nb3).toBeDefined();
+    expect(nb3?.fileCount).toBe(17);
+    expect(typeof nb3?.updatedAt).toBe('number');
+    expect('files' in (nb3 ?? {})).toBe(false);
+    expect('skillMarkdown' in (nb3?.translations.en ?? {})).toBe(false);
+    expect('skillMarkdown' in (nb3?.translations.zh ?? {})).toBe(false);
+    expect('playgroundPromptTemplate' in (nb3?.translations.en ?? {})).toBe(false);
+
+    const byCategory = await listSkillSummaries(d1, { category: 'roguelike' });
+    expect(byCategory).toHaveLength(2);
+    expect(byCategory.every((s) => s.category === 'roguelike')).toBe(true);
+
+    const byEngine = await listSkillSummaries(d1, { engine: 'godot4' });
+    expect(byEngine.length).toBeGreaterThan(0);
+    expect(byEngine.every((s) => s.engines.includes('godot4'))).toBe(true);
+
+    const byModality = await listSkillSummaries(d1, { modality: 'image' });
+    expect(byModality.length).toBeGreaterThan(0);
+    expect(byModality.every((s) => s.modalities.includes('image'))).toBe(true);
+
+    const bySearch = await listSkillSummaries(d1, { search: '等距像素' });
+    expect(bySearch.some((s) => s.slug === 'nb3-pixel-scene-craft')).toBe(true);
+
+    await d1.prepare("UPDATE skills SET status = 'draft' WHERE slug = 'gamedev-craft'").run();
+
+    const publishedSummaries = await listSkillSummaries(d1);
+    expect(publishedSummaries.some((s) => s.slug === 'gamedev-craft')).toBe(false);
+
+    const sitemapEntries = await listPublishedSkillSitemapEntries(d1);
+    expect(sitemapEntries).toHaveLength(SEED_SKILLS.length - 1);
+    expect(sitemapEntries.some((entry) => entry.slug === 'gamedev-craft')).toBe(false);
+    expect(sitemapEntries.every((entry) => typeof entry.updatedAt === 'number')).toBe(true);
   });
 });

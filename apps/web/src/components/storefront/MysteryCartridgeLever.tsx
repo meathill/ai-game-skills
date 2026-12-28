@@ -1,16 +1,16 @@
-import type { SkillDefinition, SupportedLocale } from '@aigameskills/skills-spec';
+import type { SkillSummary, SupportedLocale } from '@aigameskills/skills-spec';
 import { ArrowRightIcon, ShuffleIcon, SparkleIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CATEGORY_COLOR_VAR, localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
 
 interface MysteryCartridgeLeverProps {
-  skills: SkillDefinition[];
+  skills: SkillSummary[];
   locale: SupportedLocale;
 }
 
 export function MysteryCartridgeLever({ skills, locale }: MysteryCartridgeLeverProps) {
-  const [rolledSkill, setRolledSkill] = useState<SkillDefinition | null>(null);
+  const [rolledSkill, setRolledSkill] = useState<SkillSummary | null>(null);
   const [isRolling, setIsRolling] = useState(false);
   const navigate = useNavigate();
   const copy = STOREFRONT_COPY[locale];

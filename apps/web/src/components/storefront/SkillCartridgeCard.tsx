@@ -1,7 +1,7 @@
 import {
   CATEGORY_METADATA,
   CLI_COMMAND,
-  type SkillDefinition,
+  type SkillSummary,
   type SupportedLocale,
 } from '@aigameskills/skills-spec';
 import {
@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { CATEGORY_COLOR_VAR, localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
 
 interface SkillCartridgeCardProps {
-  skill: SkillDefinition;
+  skill: SkillSummary;
   locale: SupportedLocale;
   slotIndex: number;
 }

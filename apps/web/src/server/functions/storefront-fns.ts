@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { ensureUserWallet, getSkillBySlug, listSkills } from '@aigameskills/db';
+import { ensureUserWallet, getSkillBySlug, listSkillSummaries } from '@aigameskills/db';
 import type { AiModality, GameEngineTag, SkillCategorySlug } from '@aigameskills/skills-spec';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
@@ -41,7 +41,7 @@ export const fetchSkillsCatalogFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const workerEnv = getWorkerEnv();
     await ensureDatabaseBootstrapped(workerEnv.DB);
-    const skills = await listSkills(workerEnv.DB, {
+    const skills = await listSkillSummaries(workerEnv.DB, {
       category: data?.category,
       engine: data?.engine,
       modality: data?.modality,

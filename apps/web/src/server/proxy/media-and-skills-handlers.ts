@@ -7,7 +7,7 @@ import {
 import {
   getSkillBySlug,
   incrementSkillInstallCount,
-  listSkills,
+  listSkillSummaries,
   releaseReservedMana,
   reserveMana,
   settleMana,
@@ -209,7 +209,7 @@ export async function handleSkillsCatalogApi(
   const locale: SupportedLocale = url.searchParams.get('locale') === 'zh' ? 'zh' : 'en';
   const categoryParam = url.searchParams.get('category') ?? undefined;
 
-  const skills = await listSkills(env.DB, {
+  const skills = await listSkillSummaries(env.DB, {
     category: categoryParam as never,
   });
 
