@@ -1,4 +1,4 @@
-import { getSkillBySlug, listSkills, listSkillSummaries } from '@aigameskills/db';
+import { getSkillBySlug, listSkillSummaries, listSkills } from '@aigameskills/db';
 import {
   buildSkillMarkdownDocument,
   CATEGORY_METADATA,

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { listSkillSummaries, SEED_SKILLS, seedDatabase } from '@aigameskills/db';
 import { describe, expect, it } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
+import { buildIndexNowPayload } from '../../../scripts/seo-indexnow.ts';
 import {
   buildHomeJsonLd,
   buildPageSeoHead,
@@ -17,7 +18,6 @@ import {
   handleMarkdownNegotiation,
   prefersMarkdown,
 } from '../src/server/geo-routes.ts';
-import { buildIndexNowPayload } from '../../../scripts/seo-indexnow.ts';
 import { getCanonicalRedirectResponse } from '../src/server/seo-middleware.ts';
 import { handleIndexNowKey, handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
 
