@@ -14,7 +14,10 @@ import adminKumoCss from '../../styles/admin-kumo.css?url';
 
 export const Route = createFileRoute('/admin')({
   head: () => ({
-    meta: [{ title: 'Admin CMS · AI Game Skills (Zero Trust)' }],
+    meta: [
+      { title: 'Admin CMS · AI Game Skills (Zero Trust)' },
+      { name: 'robots', content: 'noindex, nofollow' },
+    ],
     links: [{ rel: 'stylesheet', href: adminKumoCss }],
   }),
   loader: async () => getAdminIdentityFn(),

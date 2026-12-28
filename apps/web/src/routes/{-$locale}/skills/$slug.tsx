@@ -22,6 +22,7 @@ import {
   resolveLocale,
   STOREFRONT_COPY,
 } from '../../../lib/i18n.ts';
+import { buildNoIndexHead, buildPageSeoHead, buildSkillSeoCopy } from '../../../lib/seo.ts';
 import { fetchSkillDetailFn } from '../../../server/functions/storefront-fns.ts';
 
 export const Route = createFileRoute('/{-$locale}/skills/$slug')({
@@ -31,6 +32,23 @@ export const Route = createFileRoute('/{-$locale}/skills/$slug')({
       throw notFound();
     }
     return res;
+  },
+  head: ({ loaderData, params }) => {
+    const locale = resolveLocale(params.locale);
+    const skill = loaderData?.skill;
+    if (!skill) {
+      return buildNoIndexHead(
+        locale === 'zh' ? '技能未找到 · AI Game Skills' : 'Skill Not Found · AI Game Skills',
+      );
+    }
+    const { title, description } = buildSkillSeoCopy(skill, locale);
+    return buildPageSeoHead({
+      locale,
+      normalizedPath: `/skills/${skill.slug}`,
+      title,
+      description,
+      ogType: 'article',
+    });
   },
   component: SkillDetailPage,
 });

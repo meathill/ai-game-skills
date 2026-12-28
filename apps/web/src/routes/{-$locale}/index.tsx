@@ -22,10 +22,21 @@ import { useState } from 'react';
 import { MysteryCartridgeLever } from '../../components/storefront/MysteryCartridgeLever.tsx';
 import { SkillCartridgeCard } from '../../components/storefront/SkillCartridgeCard.tsx';
 import { CATEGORY_COLOR_VAR, localePath, resolveLocale, STOREFRONT_COPY } from '../../lib/i18n.ts';
+import { buildPageSeoHead, STATIC_PAGE_SEO } from '../../lib/seo.ts';
 import { fetchSkillsCatalogFn } from '../../server/functions/storefront-fns.ts';
 
 export const Route = createFileRoute('/{-$locale}/')({
   loader: async () => fetchSkillsCatalogFn({ data: {} }),
+  head: ({ params }) => {
+    const locale = resolveLocale(params.locale);
+    const seo = STATIC_PAGE_SEO.home[locale];
+    return buildPageSeoHead({
+      locale,
+      normalizedPath: '/',
+      title: seo.title,
+      description: seo.description,
+    });
+  },
   component: LandingPage,
 });
 

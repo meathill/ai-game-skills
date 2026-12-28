@@ -13,6 +13,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 import { localePath, resolveLocale } from '../../../lib/i18n.ts';
 import { readPlaygroundReturn } from '../../../lib/playground-return.ts';
+import { buildNoIndexHead } from '../../../lib/seo.ts';
 import {
   createDashboardApiKeyFn,
   fetchDashboardDataFn,
@@ -22,6 +23,12 @@ import {
 
 export const Route = createFileRoute('/{-$locale}/dashboard/')({
   loader: async () => fetchDashboardDataFn(),
+  head: ({ params }) => {
+    const locale = resolveLocale(params.locale);
+    return buildNoIndexHead(
+      locale === 'zh' ? '开发者主机 · AI Game Skills' : 'Developer Console · AI Game Skills',
+    );
+  },
   component: PlayerDashboardPage,
 });
 

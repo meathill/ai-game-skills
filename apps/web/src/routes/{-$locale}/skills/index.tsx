@@ -15,6 +15,7 @@ import {
   resolveLocale,
   STOREFRONT_COPY,
 } from '../../../lib/i18n.ts';
+import { buildPageSeoHead, STATIC_PAGE_SEO } from '../../../lib/seo.ts';
 import { fetchSkillsCatalogFn } from '../../../server/functions/storefront-fns.ts';
 
 interface DirectorySearch {
@@ -24,15 +25,23 @@ interface DirectorySearch {
 }
 
 export const Route = createFileRoute('/{-$locale}/skills/')({
-  validateSearch: (search: Record<string, unknown>): DirectorySearch => ({
-    category: SKILL_CATEGORIES.includes(search.category as SkillCategorySlug)
-      ? (search.category as SkillCategorySlug)
-      : undefined,
-    engine: GAME_ENGINES.includes(search.engine as GameEngineTag)
-      ? (search.engine as GameEngineTag)
-      : undefined,
-    q: typeof search.q === 'string' && search.q.trim() ? search.q.trim() : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): DirectorySearch => {
+    const rawQuery =
+      typeof search.q === 'string' && search.q.trim()
+        ? search.q.trim()
+        : typeof search.search === 'string' && search.search.trim()
+          ? search.search.trim()
+          : undefined;
+    return {
+      category: SKILL_CATEGORIES.includes(search.category as SkillCategorySlug)
+        ? (search.category as SkillCategorySlug)
+        : undefined,
+      engine: GAME_ENGINES.includes(search.engine as GameEngineTag)
+        ? (search.engine as GameEngineTag)
+        : undefined,
+      q: rawQuery,
+    };
+  },
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) =>
     fetchSkillsCatalogFn({
@@ -42,6 +51,16 @@ export const Route = createFileRoute('/{-$locale}/skills/')({
         search: deps.q,
       },
     }),
+  head: ({ params }) => {
+    const locale = resolveLocale(params.locale);
+    const seo = STATIC_PAGE_SEO.skills[locale];
+    return buildPageSeoHead({
+      locale,
+      normalizedPath: '/skills',
+      title: seo.title,
+      description: seo.description,
+    });
+  },
   component: SkillsDirectoryPage,
 });
 

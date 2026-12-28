@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { SEED_SKILLS, seedDatabase } from '@aigameskills/db';
 import { describe, expect, it } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
+import { buildPageSeoHead, buildSkillSeoCopy, STATIC_PAGE_SEO } from '../src/lib/seo.ts';
 import { getCanonicalRedirectResponse } from '../src/server/seo-middleware.ts';
 import { handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
 
@@ -130,5 +132,55 @@ describe('robots.txt and multilingual sitemap.xml (#4)', () => {
     expect(xml).not.toContain('/dashboard');
     expect(xml).not.toContain('?category=');
     expect(xml).not.toContain('www.aigameskills.com');
+  });
+});
+
+describe('bilingual dynamic SEO meta, canonical, hreflang, and OG card (#3)', () => {
+  it('builds unique canonical, symmetrical hreflang, and full OG/Twitter tags for EN and ZH routes', () => {
+    const enHead = buildPageSeoHead({
+      locale: 'en',
+      normalizedPath: '/skills',
+      title: STATIC_PAGE_SEO.skills.en.title,
+      description: STATIC_PAGE_SEO.skills.en.description,
+    });
+    expect(enHead.links.filter((l) => l.rel === 'canonical')).toEqual([
+      { rel: 'canonical', href: 'https://aigameskills.com/skills' },
+    ]);
+    expect(enHead.links.filter((l) => l.rel === 'alternate')).toEqual([
+      { rel: 'alternate', hrefLang: 'en', href: 'https://aigameskills.com/skills' },
+      { rel: 'alternate', hrefLang: 'zh-CN', href: 'https://aigameskills.com/zh/skills' },
+      { rel: 'alternate', hrefLang: 'x-default', href: 'https://aigameskills.com/skills' },
+    ]);
+    expect(enHead.meta.find((m) => m.property === 'og:locale')?.content).toBe('en_US');
+    expect(enHead.meta.find((m) => m.name === 'twitter:card')?.content).toBe('summary_large_image');
+
+    const nb3 = SEED_SKILLS.find((s) => s.slug === 'nb3-pixel-scene-craft');
+    expect(nb3).toBeDefined();
+    if (!nb3) return;
+    const zhCopy = buildSkillSeoCopy(nb3, 'zh');
+    const zhHead = buildPageSeoHead({
+      locale: 'zh',
+      normalizedPath: `/skills/${nb3.slug}`,
+      title: zhCopy.title,
+      description: zhCopy.description,
+      ogType: 'article',
+    });
+    expect(zhHead.meta.find((m) => m.title)?.title).toContain('AI Game Skills');
+    expect(zhHead.meta.find((m) => m.property === 'og:type')?.content).toBe('article');
+    expect(zhHead.meta.find((m) => m.property === 'og:locale')?.content).toBe('zh_CN');
+    expect(zhHead.links.filter((l) => l.rel === 'canonical')).toEqual([
+      { rel: 'canonical', href: 'https://aigameskills.com/zh/skills/nb3-pixel-scene-craft' },
+    ]);
+    expect(zhHead.meta.find((m) => m.property === 'og:image')?.content).toBe(
+      'https://aigameskills.com/og-default.png',
+    );
+  });
+
+  it('ships a valid 1200x630 PNG default OG image in public assets', () => {
+    const png = readFileSync(new URL('../public/og-default.png', import.meta.url));
+    expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+    expect(png.length).toBeLessThan(50_000);
   });
 });

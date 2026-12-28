@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 import { localePath, resolveLocale } from '../../lib/i18n.ts';
+import { buildPageSeoHead, STATIC_PAGE_SEO } from '../../lib/seo.ts';
 import type { BillingSku } from '../../server/billing/stripe-service.ts';
 import {
   getViewerContextFn,
@@ -11,6 +12,16 @@ import {
 
 export const Route = createFileRoute('/{-$locale}/pricing')({
   loader: async () => getViewerContextFn(),
+  head: ({ params }) => {
+    const locale = resolveLocale(params.locale);
+    const seo = STATIC_PAGE_SEO.pricing[locale];
+    return buildPageSeoHead({
+      locale,
+      normalizedPath: '/pricing',
+      title: seo.title,
+      description: seo.description,
+    });
+  },
   component: PricingPage,
 });
 
