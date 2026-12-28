@@ -12,7 +12,7 @@ import {
   LightningIcon,
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { CATEGORY_COLOR_VAR, localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
 
 interface SkillCartridgeCardProps {
@@ -21,29 +21,24 @@ interface SkillCartridgeCardProps {
   slotIndex: number;
 }
 
-const STAT_PIP_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-
 function SegmentedStatBar({ label, value }: { label: string; value: number }) {
+  const barStyle = { '--stat-pct': `${value * 10}%` } as CSSProperties;
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
       <span className="ags-font-hud text-[10px] text-[var(--ags-ink-muted)] uppercase">
         {label}
       </span>
       <div className="flex items-center gap-1.5">
-        <meter min={0} max={10} value={value} className="sr-only">
+        <meter
+          className="ags-stat-track"
+          min={0}
+          max={10}
+          value={value}
+          aria-label={label}
+          style={barStyle}
+        >
           {value}/10
         </meter>
-        <div className="grid grid-cols-10 gap-0.5" aria-hidden="true">
-          {STAT_PIP_LEVELS.map((pip) => (
-            <span
-              key={pip}
-              className="h-2.5 w-1.5 border border-[var(--ags-ink)]"
-              style={{
-                backgroundColor: pip <= value ? 'var(--ags-ink)' : 'var(--ags-surface-muted)',
-              }}
-            />
-          ))}
-        </div>
         <span className="ags-font-hud w-7 text-right text-[10px] font-bold">{value}/10</span>
       </div>
     </div>

@@ -171,3 +171,27 @@
 .ags-pixel-crisp {
   image-rendering: pixelated;
 }
+
+.ags-stat-track {
+  appearance: none;
+  display: block;
+  width: 78px;
+  height: 10px;
+  border: 1px solid var(--ags-ink);
+  background-color: var(--ags-surface-muted);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 calc(10% - 1px),
+      var(--ags-surface) calc(10% - 1px) 10%
+    ),
+    linear-gradient(to right, var(--ags-ink) var(--stat-pct, 0%), transparent var(--stat-pct, 0%));
+}
+
+.ags-stat-track::-webkit-meter-bar,
+.ags-stat-track::-webkit-meter-inner-element,
+.ags-stat-track::-webkit-meter-optimum-value,
+.ags-stat-track::-moz-meter-bar {
+  background: transparent;
+  border: 0;
+}
