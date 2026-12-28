@@ -1,8 +1,22 @@
 import { readFileSync } from 'node:fs';
-import { SEED_SKILLS, seedDatabase } from '@aigameskills/db';
+import { listSkillSummaries, SEED_SKILLS, seedDatabase } from '@aigameskills/db';
 import { describe, expect, it } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
-import { buildPageSeoHead, buildSkillSeoCopy, STATIC_PAGE_SEO } from '../src/lib/seo.ts';
+import {
+  buildHomeJsonLd,
+  buildPageSeoHead,
+  buildSkillDetailJsonLd,
+  buildSkillSeoCopy,
+  buildSkillsCatalogJsonLd,
+  STATIC_PAGE_SEO,
+} from '../src/lib/seo.ts';
+import {
+  appendVaryAccept,
+  handleLlmsFullTxt,
+  handleLlmsTxt,
+  handleMarkdownNegotiation,
+  prefersMarkdown,
+} from '../src/server/geo-routes.ts';
 import { getCanonicalRedirectResponse } from '../src/server/seo-middleware.ts';
 import { handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
 
@@ -182,5 +196,89 @@ describe('bilingual dynamic SEO meta, canonical, hreflang, and OG card (#3)', ()
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
     expect(png.length).toBeLessThan(50_000);
+  });
+});
+
+describe('llms.txt, Markdown negotiation, and JSON-LD (#6)', () => {
+  it('evaluates Accept header quality weights accurately for Markdown negotiation', () => {
+    expect(prefersMarkdown('text/markdown')).toBe(true);
+    expect(prefersMarkdown('text/markdown;q=0.9, text/html;q=0.8')).toBe(true);
+    expect(prefersMarkdown('text/markdown, text/html')).toBe(true);
+    expect(prefersMarkdown('text/html, text/markdown;q=0.5')).toBe(false);
+    expect(prefersMarkdown('text/html,application/xhtml+xml,*/*;q=0.8')).toBe(false);
+    expect(prefersMarkdown('*/*')).toBe(false);
+    expect(prefersMarkdown('text/markdown;q=0')).toBe(false);
+    expect(prefersMarkdown(null)).toBe(false);
+  });
+
+  it('serves /llms.txt, /llms-full.txt, and negotiates Markdown across public routes without 406', async () => {
+    const d1 = createInMemoryD1();
+    await seedDatabase(d1);
+    const env = { DB: d1, SITE_URL: 'https://aigameskills.com' };
+
+    const llmsRes = await handleLlmsTxt(env);
+    expect(llmsRes.status).toBe(200);
+    expect(llmsRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    const llmsText = await llmsRes.text();
+    expect(llmsText).toContain('# AI Game Skills');
+    expect(llmsText).toContain('nb3-pixel-scene-craft');
+    expect(llmsText).toContain('/zh/skills/nb3-pixel-scene-craft');
+
+    const fullRes = await handleLlmsFullTxt(env);
+    expect(fullRes.status).toBe(200);
+    const fullText = await fullRes.text();
+    expect(fullText).toContain('Upstream Commit:');
+    expect(fullText).toContain('Bundled files (17):');
+
+    const mdSkillRes = await handleMarkdownNegotiation(
+      new Request('https://aigameskills.com/skills/nb3-pixel-scene-craft', {
+        headers: { Accept: 'text/markdown' },
+      }),
+      env,
+    );
+    expect(mdSkillRes?.status).toBe(200);
+    expect(mdSkillRes?.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    expect(mdSkillRes?.headers.get('Vary')).toBe('Accept');
+    const mdSkill = await mdSkillRes?.text();
+    expect(mdSkill).toContain('---\nname: nb3-pixel-scene-craft');
+    expect(mdSkill).toContain('## Bundled Files');
+
+    const mdMissing = await handleMarkdownNegotiation(
+      new Request('https://aigameskills.com/zh/skills/no-such-skill', {
+        headers: { Accept: 'text/markdown' },
+      }),
+      env,
+    );
+    expect(mdMissing?.status).toBe(404);
+    expect(mdMissing?.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+
+    const htmlRes = appendVaryAccept(
+      new Response('<!doctype html><html></html>', {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+    expect(htmlRes.headers.get('Vary')).toBe('Accept');
+  });
+
+  it('produces valid JSON-LD structures without fabricated ratings', async () => {
+    const d1 = createInMemoryD1();
+    await seedDatabase(d1);
+    const summaries = await listSkillSummaries(d1);
+    const nb3 = summaries.find((s) => s.slug === 'nb3-pixel-scene-craft');
+    expect(nb3).toBeDefined();
+    if (!nb3) return;
+
+    const allLd = [
+      ...buildHomeJsonLd('en'),
+      ...buildHomeJsonLd('zh'),
+      ...buildSkillsCatalogJsonLd('en', summaries),
+      ...buildSkillDetailJsonLd(nb3, 'zh'),
+    ];
+    for (const block of allLd) {
+      const parsed = JSON.parse(JSON.stringify(block)) as Record<string, unknown>;
+      expect(parsed['@context']).toBe('https://schema.org');
+      expect(typeof parsed['@type']).toBe('string');
+      expect(JSON.stringify(parsed)).not.toContain('aggregateRating');
+    }
   });
 });

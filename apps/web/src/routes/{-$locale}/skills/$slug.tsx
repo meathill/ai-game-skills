@@ -22,7 +22,12 @@ import {
   resolveLocale,
   STOREFRONT_COPY,
 } from '../../../lib/i18n.ts';
-import { buildNoIndexHead, buildPageSeoHead, buildSkillSeoCopy } from '../../../lib/seo.ts';
+import {
+  buildNoIndexHead,
+  buildPageSeoHead,
+  buildSkillDetailJsonLd,
+  buildSkillSeoCopy,
+} from '../../../lib/seo.ts';
 import { fetchSkillDetailFn } from '../../../server/functions/storefront-fns.ts';
 
 export const Route = createFileRoute('/{-$locale}/skills/$slug')({
@@ -48,6 +53,7 @@ export const Route = createFileRoute('/{-$locale}/skills/$slug')({
       title,
       description,
       ogType: 'article',
+      jsonLd: buildSkillDetailJsonLd(skill, locale),
     });
   },
   component: SkillDetailPage,

@@ -157,3 +157,109 @@ export function buildSkillSeoCopy(skill: SkillSummary, locale: SupportedLocale) 
   const description = localized.seoDescription.trim() || localized.summary.trim();
   return { title, description };
 }
+
+export function buildHomeJsonLd(locale: SupportedLocale): JsonLdObject[] {
+  const homeUrl = absoluteUrl(locale, '/');
+  const searchTarget = `${absoluteUrl(locale, '/skills')}?q={search_term_string}`;
+  const seo = STATIC_PAGE_SEO.home[locale];
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: homeUrl,
+      inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+      description: seo.description,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: searchTarget,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: SITE_ORIGIN,
+      logo: DEFAULT_OG_IMAGE,
+    },
+  ];
+}
+
+export function buildSkillsCatalogJsonLd(
+  locale: SupportedLocale,
+  skills: SkillSummary[],
+): JsonLdObject[] {
+  const catalogUrl = absoluteUrl(locale, '/skills');
+  const seo = STATIC_PAGE_SEO.skills[locale];
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: seo.title,
+      description: seo.description,
+      url: catalogUrl,
+      inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: skills.length,
+        itemListElement: skills.map((skill, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: skill.translations[locale].title,
+          description: skill.translations[locale].summary,
+          url: absoluteUrl(locale, `/skills/${skill.slug}`),
+        })),
+      },
+    },
+  ];
+}
+
+export function buildSkillDetailJsonLd(
+  skill: SkillSummary,
+  locale: SupportedLocale,
+): JsonLdObject[] {
+  const localized = skill.translations[locale];
+  const skillUrl = absoluteUrl(locale, `/skills/${skill.slug}`);
+  const sourceCode: JsonLdObject = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    name: localized.title,
+    description: localized.summary,
+    url: skillUrl,
+    version: skill.version,
+    inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+    keywords: [skill.category, ...skill.engines, ...skill.modalities].join(', '),
+    author: {
+      '@type': skill.authorName ? 'Person' : 'Organization',
+      name: skill.authorName || SITE_NAME,
+    },
+    ...(skill.license ? { license: skill.license } : {}),
+    ...(skill.sourceUrl ? { codeRepository: skill.sourceUrl } : {}),
+  };
+  const breadcrumb: JsonLdObject = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: locale === 'zh' ? '首页' : 'Home',
+        item: absoluteUrl(locale, '/'),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: locale === 'zh' ? '技能卡带库' : 'Skills',
+        item: absoluteUrl(locale, '/skills'),
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: localized.title,
+        item: skillUrl,
+      },
+    ],
+  };
+  return [sourceCode, breadcrumb];
+}

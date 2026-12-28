@@ -10,6 +10,12 @@ import { scheduledCommunity } from './server/community/notify.ts';
 import { oauthRoute } from './server/community/oauth.ts';
 import { extractAccessConfig, type WorkerRuntimeBindings } from './server/env-config.ts';
 import {
+  appendVaryAccept,
+  handleLlmsFullTxt,
+  handleLlmsTxt,
+  handleMarkdownNegotiation,
+} from './server/geo-routes.ts';
+import {
   handleChatCompletionsProxy,
   handleImageGenerationsProxy,
   handleSkillBundleApi,
@@ -98,6 +104,14 @@ export default {
 
     if (isSafeRead && pathname === '/sitemap.xml') {
       return handleSitemapXml(env);
+    }
+
+    if (isSafeRead && pathname === '/llms.txt') {
+      return handleLlmsTxt(env);
+    }
+
+    if (isSafeRead && pathname === '/llms-full.txt') {
+      return handleLlmsFullTxt(env);
     }
 
     // 1. Edge Zero Trust Access Gate for /admin routes
@@ -222,7 +236,13 @@ export default {
       return new Response(object.body, { headers });
     }
 
-    // 5. TanStack Start SSR & Server Functions
-    return handler.fetch(request);
+    // 5. Markdown Content Negotiation & TanStack Start SSR
+    const markdownRes = await handleMarkdownNegotiation(request, env);
+    if (markdownRes) {
+      return markdownRes;
+    }
+
+    const ssrRes = await handler.fetch(request);
+    return isSafeRead ? appendVaryAccept(ssrRes) : ssrRes;
   },
 };

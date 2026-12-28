@@ -15,7 +15,7 @@ import {
   resolveLocale,
   STOREFRONT_COPY,
 } from '../../../lib/i18n.ts';
-import { buildPageSeoHead, STATIC_PAGE_SEO } from '../../../lib/seo.ts';
+import { buildPageSeoHead, buildSkillsCatalogJsonLd, STATIC_PAGE_SEO } from '../../../lib/seo.ts';
 import { fetchSkillsCatalogFn } from '../../../server/functions/storefront-fns.ts';
 
 interface DirectorySearch {
@@ -51,7 +51,7 @@ export const Route = createFileRoute('/{-$locale}/skills/')({
         search: deps.q,
       },
     }),
-  head: ({ params }) => {
+  head: ({ loaderData, params }) => {
     const locale = resolveLocale(params.locale);
     const seo = STATIC_PAGE_SEO.skills[locale];
     return buildPageSeoHead({
@@ -59,6 +59,7 @@ export const Route = createFileRoute('/{-$locale}/skills/')({
       normalizedPath: '/skills',
       title: seo.title,
       description: seo.description,
+      jsonLd: buildSkillsCatalogJsonLd(locale, loaderData?.skills ?? []),
     });
   },
   component: SkillsDirectoryPage,
