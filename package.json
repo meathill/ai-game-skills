@@ -16,6 +16,7 @@
     "format": "biome format --write .",
     "check": "biome check --write .",
     "db:sync-sql": "node packages/db/src/seed/export-upsert-sql.ts",
+    "seo:indexnow": "node scripts/seo-indexnow.ts",
     "upstream:check": "node scripts/upstream-sync.ts check",
     "upstream:clone": "node scripts/upstream-sync.ts clone",
     "upstream:rebase": "node scripts/upstream-sync.ts rebase",

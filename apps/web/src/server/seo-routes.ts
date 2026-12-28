@@ -3,6 +3,27 @@ import type { WorkerRuntimeBindings } from './env-config.ts';
 import { getCanonicalSiteOrigin } from './seo-middleware.ts';
 
 const CORE_SITEMAP_PATHS = ['/', '/skills', '/pricing', '/community'] as const;
+const INDEXNOW_KEY_PATTERN = /^[a-zA-Z0-9-]{8,128}$/;
+
+export function handleIndexNowKey(
+  pathname: string,
+  env: Pick<WorkerRuntimeBindings, 'INDEXNOW_KEY'>,
+): Response | null {
+  const key = env.INDEXNOW_KEY?.trim();
+  if (!key || !INDEXNOW_KEY_PATTERN.test(key)) {
+    return null;
+  }
+  if (pathname !== `/${key}.txt`) {
+    return null;
+  }
+  return new Response(key, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}
 
 function escapeXml(value: string): string {
   return value

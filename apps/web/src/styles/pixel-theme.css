@@ -26,6 +26,42 @@
   --cls-engines: oklch(0.74 0.14 192);
 }
 
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 100%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Jersey Fallback";
+  src: local("Arial Narrow"), local("Arial"), local("Helvetica Neue");
+  size-adjust: 88%;
+  ascent-override: 92%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Silkscreen Fallback";
+  src: local("Menlo"), local("Courier New"), local("Monaco");
+  size-adjust: 95%;
+  ascent-override: 96%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Fallback";
+  src: local("Menlo"), local("SF Mono"), local("Courier New");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 .ags-storefront {
   color-scheme: only light;
   background-color: var(--ags-paper);
@@ -35,33 +71,29 @@
   background-size: 24px 24px;
   color: var(--ags-ink);
   accent-color: var(--ags-ink);
-  font-family: "Bricolage Grotesque", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
-  font-size-adjust: from-font;
+  font-family:
+    "Bricolage Grotesque", "Bricolage Fallback", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    sans-serif;
+  line-height: 1.5;
   min-height: 100dvh;
 }
 
-@supports not (font-size-adjust: from-font) {
-  .ags-storefront {
-    line-height: 1.6;
-  }
-}
-
 .ags-font-pixel-display {
-  font-family: "Jersey 10", "PingFang SC", "Noto Sans SC", sans-serif;
-  font-size-adjust: cap-height from-font;
+  font-family: "Jersey 10", "Jersey Fallback", "PingFang SC", "Noto Sans SC", sans-serif;
   letter-spacing: 0.02em;
-  line-height: 1.04;
+  line-height: 1.08;
 }
 
 .ags-font-hud {
-  font-family: "Silkscreen", "JetBrains Mono", "PingFang SC", monospace;
-  font-size-adjust: from-font;
+  font-family: "Silkscreen", "Silkscreen Fallback", "JetBrains Mono", "PingFang SC", monospace;
   letter-spacing: 0.04em;
+  line-height: 1.35;
 }
 
 .ags-font-mono {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size-adjust: from-font;
+  font-family:
+    "JetBrains Mono", "JetBrains Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.5;
 }
 
 /* Tactile Cartridge & Neo-Retro Pixel Frames */

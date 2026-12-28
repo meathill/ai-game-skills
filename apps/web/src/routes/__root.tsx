@@ -19,7 +19,7 @@ export const Route = createRootRoute({
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Jersey+10&family=JetBrains+Mono:wght@400;600&family=Silkscreen:wght@400;700&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Jersey+10&family=JetBrains+Mono:wght@400;600&family=Silkscreen:wght@400;700&display=optional',
       },
       { rel: 'stylesheet', href: storefrontCss },
     ],

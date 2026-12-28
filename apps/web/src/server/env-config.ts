@@ -9,6 +9,7 @@ export interface WorkerRuntimeBindings {
   BUCKET?: R2Bucket;
   SITE_URL?: string;
   DEFAULT_LOCALE?: string;
+  INDEXNOW_KEY?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_POLICY_AUD?: string;
   AGS_ALLOW_DEV_ADMIN?: string;

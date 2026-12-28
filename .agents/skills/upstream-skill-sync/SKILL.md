@@ -109,3 +109,9 @@ Use this workflow whenever you import a third-party GitHub skill into `meathill/
    ```bash
    curl -fsSL "https://aigameskills.com/api/v1/skills/<slug>/bundle?locale=en&mode=byok" | head -n 40
    ```
+
+5. After syncing live D1 (when `INDEXNOW_KEY` is configured), notify Bing via IndexNow:
+
+   ```bash
+   pnpm run seo:indexnow -- --slug <slug>
+   ```

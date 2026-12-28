@@ -23,7 +23,7 @@ import {
   handleSubmitMediaJobProxy,
 } from './server/proxy/ai-proxy-handlers.ts';
 import { getCanonicalRedirectResponse } from './server/seo-middleware.ts';
-import { handleRobotsTxt, handleSitemapXml } from './server/seo-routes.ts';
+import { handleIndexNowKey, handleRobotsTxt, handleSitemapXml } from './server/seo-routes.ts';
 
 // 16x16 nearest-neighbor pixel corgi-knight sprite encoded as a tiny valid 1x1-scaled PNG for dev sandbox preview
 const DEV_MOCK_SPRITE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
@@ -89,6 +89,13 @@ export default {
 
     if (isSafeRead && pathname === '/robots.txt') {
       return handleRobotsTxt(env);
+    }
+
+    if (isSafeRead) {
+      const indexNowRes = handleIndexNowKey(pathname, env);
+      if (indexNowRes) {
+        return indexNowRes;
+      }
     }
 
     if (pathname === '/favicon.ico' || pathname === '/favicon.svg') {

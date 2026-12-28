@@ -17,8 +17,9 @@ import {
   handleMarkdownNegotiation,
   prefersMarkdown,
 } from '../src/server/geo-routes.ts';
+import { buildIndexNowPayload } from '../../../scripts/seo-indexnow.ts';
 import { getCanonicalRedirectResponse } from '../src/server/seo-middleware.ts';
-import { handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
+import { handleIndexNowKey, handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
 
 describe('canonical domain, HTTPS, and trailing-slash redirects (#2)', () => {
   const env = { SITE_URL: 'https://aigameskills.com' };
@@ -280,5 +281,65 @@ describe('llms.txt, Markdown negotiation, and JSON-LD (#6)', () => {
       expect(typeof parsed['@type']).toBe('string');
       expect(JSON.stringify(parsed)).not.toContain('aggregateRating');
     }
+  });
+});
+
+describe('IndexNow integration and font CLS stability (#7)', () => {
+  it('serves IndexNow verification key file only when configured with a valid key', async () => {
+    const key = 'aigameskills-indexnow-2026';
+    const hit = handleIndexNowKey(`/${key}.txt`, { INDEXNOW_KEY: key });
+    expect(hit?.status).toBe(200);
+    expect(hit?.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(await hit?.text()).toBe(key);
+
+    expect(handleIndexNowKey('/other.txt', { INDEXNOW_KEY: key })).toBeNull();
+    expect(handleIndexNowKey(`/${key}.txt`, {})).toBeNull();
+    expect(handleIndexNowKey('/short.txt', { INDEXNOW_KEY: 'short' })).toBeNull();
+  });
+
+  it('builds deduplicated IndexNow submission payloads for single/multiple slugs and custom URLs', () => {
+    const key = 'aigameskills-indexnow-2026';
+    const withCore = buildIndexNowPayload({
+      key,
+      slugs: ['nb3-pixel-scene-craft', 'gamedev-craft', 'nb3-pixel-scene-craft'],
+      urls: ['https://aigameskills.com/pricing'],
+    });
+    expect(withCore.host).toBe('aigameskills.com');
+    expect(withCore.keyLocation).toBe(`https://aigameskills.com/${key}.txt`);
+    expect(withCore.urlList).toEqual([
+      'https://aigameskills.com/',
+      'https://aigameskills.com/zh',
+      'https://aigameskills.com/skills',
+      'https://aigameskills.com/zh/skills',
+      'https://aigameskills.com/skills/nb3-pixel-scene-craft',
+      'https://aigameskills.com/zh/skills/nb3-pixel-scene-craft',
+      'https://aigameskills.com/skills/gamedev-craft',
+      'https://aigameskills.com/zh/skills/gamedev-craft',
+      'https://aigameskills.com/pricing',
+    ]);
+
+    const withoutCore = buildIndexNowPayload({
+      key,
+      slugs: ['nb3-pixel-scene-craft'],
+      includeCore: false,
+    });
+    expect(withoutCore.urlList).toEqual([
+      'https://aigameskills.com/skills/nb3-pixel-scene-craft',
+      'https://aigameskills.com/zh/skills/nb3-pixel-scene-craft',
+    ]);
+  });
+
+  it('uses display=optional and metric-matched fallback @font-face declarations without from-font shifts', () => {
+    const rootSrc = readFileSync(new URL('../src/routes/__root.tsx', import.meta.url), 'utf8');
+    expect(rootSrc).toContain('display=optional');
+    expect(rootSrc).not.toContain('display=swap');
+
+    const cssSrc = readFileSync(new URL('../src/styles/pixel-theme.css', import.meta.url), 'utf8');
+    expect(cssSrc).toContain('font-family: "Bricolage Fallback"');
+    expect(cssSrc).toContain('font-family: "Jersey Fallback"');
+    expect(cssSrc).toContain('font-family: "Silkscreen Fallback"');
+    expect(cssSrc).toContain('font-family: "JetBrains Fallback"');
+    expect(cssSrc).toContain('size-adjust:');
+    expect(cssSrc).not.toContain('from-font');
   });
 });
