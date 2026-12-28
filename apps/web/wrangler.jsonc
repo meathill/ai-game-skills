@@ -24,6 +24,7 @@
   "vars": {
     "SITE_URL": "https://aigameskills.com",
     "DEFAULT_LOCALE": "en",
+    "INDEXNOW_KEY": "0c7a12ee7b2d485c8bd9e3079b6ab93f",
     "CF_ACCESS_TEAM_DOMAIN": "https://meathill.cloudflareaccess.com",
     "CF_ACCESS_POLICY_AUD": "f34b624ddc946af7861d19091797dfe7acb34493397fef387ee348de14d0ff0c",
     "CF_ACCOUNT_ID": "fdc63eeea83ae8f5234357308b9a638b",

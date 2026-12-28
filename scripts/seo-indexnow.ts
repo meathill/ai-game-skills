@@ -1,10 +1,33 @@
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SEED_SKILLS } from '../packages/db/src/seed/index.ts';
 
 const DEFAULT_HOST = 'aigameskills.com';
 const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
 const CORE_PATHS = ['/', '/zh', '/skills', '/zh/skills'] as const;
 const INDEXNOW_KEY_PATTERN = /^[a-zA-Z0-9-]{8,128}$/;
+const WRANGLER_CONFIG_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../apps/web/wrangler.jsonc',
+);
+
+export function resolveIndexNowKey(
+  envKey: string | undefined = process.env.INDEXNOW_KEY,
+  wranglerConfigPath = WRANGLER_CONFIG_PATH,
+): string {
+  const fromEnv = envKey?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+  try {
+    const raw = readFileSync(wranglerConfigPath, 'utf8');
+    const match = raw.match(/"INDEXNOW_KEY"\s*:\s*"([^"]+)"/);
+    return match?.[1]?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export interface IndexNowPayloadInput {
   host?: string;
@@ -96,10 +119,10 @@ function parseCliArgs(argv: string[]) {
 }
 
 async function main(): Promise<void> {
-  const key = process.env.INDEXNOW_KEY?.trim() ?? '';
+  const key = resolveIndexNowKey();
   if (!key || !INDEXNOW_KEY_PATTERN.test(key)) {
     console.error(
-      'Missing or invalid INDEXNOW_KEY environment variable (8-128 alnum/hyphen chars).',
+      'Missing or invalid INDEXNOW_KEY in environment or apps/web/wrangler.jsonc (8-128 alnum/hyphen chars).',
     );
     process.exit(1);
   }
