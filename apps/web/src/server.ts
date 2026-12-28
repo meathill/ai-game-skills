@@ -16,6 +16,7 @@ import {
   handleSkillsCatalogApi,
   handleSubmitMediaJobProxy,
 } from './server/proxy/ai-proxy-handlers.ts';
+import { getCanonicalRedirectResponse } from './server/seo-middleware.ts';
 
 // 16x16 nearest-neighbor pixel corgi-knight sprite encoded as a tiny valid 1x1-scaled PNG for dev sandbox preview
 const DEV_MOCK_SPRITE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
@@ -45,6 +46,23 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        },
+      });
+    }
+
+    const canonicalRedirect = getCanonicalRedirectResponse(request, env);
+    if (canonicalRedirect) {
+      return canonicalRedirect;
+    }
+
     if (
       pathname === '/mcp' ||
       pathname === '/authorize' ||
@@ -58,16 +76,6 @@ export default {
     if (pathname.startsWith('/api/v1/community/')) {
       await ensureDatabaseBootstrapped(env.DB);
       return communityApi(request, env);
-    }
-    if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-        },
-      });
     }
 
     if (pathname === '/favicon.ico' || pathname === '/favicon.svg') {
