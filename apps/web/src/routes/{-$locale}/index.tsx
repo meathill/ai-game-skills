@@ -4,29 +4,18 @@ import {
   SKILL_CATEGORIES,
   type SkillCategorySlug,
 } from '@aigameskills/skills-spec';
-import {
-  ArrowRightIcon,
-  BookOpenTextIcon,
-  CheckIcon,
-  CopyIcon,
-  CpuIcon,
-  CubeIcon,
-  LightningIcon,
-  MusicNotesIcon,
-  PaletteIcon,
-  ScalesIcon,
-  TerminalWindowIcon,
-} from '@phosphor-icons/react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { MysteryCartridgeLever } from '../../components/storefront/MysteryCartridgeLever.tsx';
 import { SkillCartridgeCard } from '../../components/storefront/SkillCartridgeCard.tsx';
+import { SpriteIcon, type SpriteIconName } from '../../components/storefront/SpriteIcon.tsx';
 import { CATEGORY_COLOR_VAR, localePath, resolveLocale, STOREFRONT_COPY } from '../../lib/i18n.ts';
 import { buildHomeJsonLd, buildPageSeoHead, STATIC_PAGE_SEO } from '../../lib/seo.ts';
 import { fetchSkillsCatalogFn } from '../../server/functions/storefront-fns.ts';
 
 export const Route = createFileRoute('/{-$locale}/')({
-  loader: async () => fetchSkillsCatalogFn({ data: {} }),
+  loader: async ({ params }) =>
+    fetchSkillsCatalogFn({ data: { locale: resolveLocale(params.locale) } }),
   head: ({ params }) => {
     const locale = resolveLocale(params.locale);
     const seo = STATIC_PAGE_SEO.home[locale];
@@ -41,22 +30,14 @@ export const Route = createFileRoute('/{-$locale}/')({
   component: LandingPage,
 });
 
-function CategoryIcon({ slug }: { slug: SkillCategorySlug }) {
-  switch (slug) {
-    case 'visuals':
-      return <PaletteIcon size={20} weight="bold" />;
-    case 'audio':
-      return <MusicNotesIcon size={20} weight="bold" />;
-    case 'roguelike':
-      return <CubeIcon size={20} weight="bold" />;
-    case 'balance':
-      return <ScalesIcon size={20} weight="bold" />;
-    case 'narrative':
-      return <BookOpenTextIcon size={20} weight="bold" />;
-    case 'engines':
-      return <CpuIcon size={20} weight="bold" />;
-  }
-}
+const CATEGORY_ICON_MAP: Record<SkillCategorySlug, SpriteIconName> = {
+  visuals: 'palette',
+  audio: 'music-notes',
+  roguelike: 'cube',
+  balance: 'scales',
+  narrative: 'book-open-text',
+  engines: 'cpu',
+};
 
 function LandingPage() {
   const { locale: rawLocale } = Route.useParams();
@@ -97,13 +78,13 @@ function LandingPage() {
               className="ags-btn-arcade ags-btn-primary ags-font-hud px-5 py-3 text-xs sm:text-sm"
             >
               <span>{copy.heroPrimaryCta}</span>
-              <ArrowRightIcon size={16} weight="bold" />
+              <SpriteIcon name="arrow-right" size={16} />
             </Link>
             <Link
               to={localePath(locale, '/pricing')}
               className="ags-btn-arcade ags-btn-secondary ags-font-hud px-5 py-3 text-xs sm:text-sm"
             >
-              <LightningIcon size={16} weight="fill" />
+              <SpriteIcon name="lightning" size={16} />
               <span>{copy.heroSecondaryCta}</span>
             </Link>
           </div>
@@ -114,7 +95,7 @@ function LandingPage() {
           <div className="ags-crt-bezel p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--ags-crt-muted)]/30 pb-2.5">
               <span className="ags-font-hud inline-flex items-center gap-1.5 text-xs text-[var(--ags-crt-phosphor)]">
-                <TerminalWindowIcon size={16} weight="bold" />
+                <SpriteIcon name="terminal-window" size={16} />
                 {copy.cliBannerLabel}
               </span>
               <span className="ags-font-hud text-[10px] text-[var(--ags-coin-amber)]">READY</span>
@@ -129,11 +110,7 @@ function LandingPage() {
                 onClick={handleCopyHeroCli}
                 className="ags-font-hud shrink-0 border border-[var(--ags-crt-fg)] px-2 py-1 text-[10px] text-[var(--ags-crt-fg)] hover:bg-[var(--ags-crt-phosphor)] hover:text-black cursor-pointer"
               >
-                {hasCopiedHeroCli ? (
-                  <CheckIcon size={13} weight="bold" />
-                ) : (
-                  <CopyIcon size={13} weight="bold" />
-                )}
+                <SpriteIcon name={hasCopiedHeroCli ? 'check' : 'copy'} size={13} />
               </button>
             </div>
 
@@ -170,7 +147,7 @@ function LandingPage() {
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[var(--ags-ink)] text-[var(--ags-ink)]"
                   style={{ backgroundColor: CATEGORY_COLOR_VAR[catSlug] }}
                 >
-                  <CategoryIcon slug={catSlug} />
+                  <SpriteIcon name={CATEGORY_ICON_MAP[catSlug]} size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -199,7 +176,7 @@ function LandingPage() {
             className="ags-btn-arcade ags-btn-secondary ags-font-hud px-4 py-2 text-xs"
           >
             <span>{copy.viewAllSkills}</span>
-            <ArrowRightIcon size={14} weight="bold" />
+            <SpriteIcon name="arrow-right" size={14} />
           </Link>
         </div>
 

@@ -1,22 +1,12 @@
-import {
-  CATEGORY_METADATA,
-  CLI_COMMAND,
-  type SkillSummary,
-  type SupportedLocale,
-} from '@aigameskills/skills-spec';
-import {
-  ArrowUpRightIcon,
-  CheckIcon,
-  CopyIcon,
-  DownloadSimpleIcon,
-  LightningIcon,
-} from '@phosphor-icons/react';
+import { CATEGORY_METADATA, CLI_COMMAND, type SupportedLocale } from '@aigameskills/skills-spec';
 import { Link } from '@tanstack/react-router';
 import { type CSSProperties, useState } from 'react';
 import { CATEGORY_COLOR_VAR, localePath, STOREFRONT_COPY } from '../../lib/i18n.ts';
+import type { CatalogSkillItem } from '../../server/functions/storefront-fns.ts';
+import { SpriteIcon } from './SpriteIcon.tsx';
 
 interface SkillCartridgeCardProps {
-  skill: SkillSummary;
+  skill: CatalogSkillItem;
   locale: SupportedLocale;
   slotIndex: number;
 }
@@ -24,10 +14,8 @@ interface SkillCartridgeCardProps {
 function SegmentedStatBar({ label, value }: { label: string; value: number }) {
   const barStyle = { '--stat-pct': `${value * 10}%` } as CSSProperties;
   return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="ags-font-hud text-[10px] text-[var(--ags-ink-muted)] uppercase">
-        {label}
-      </span>
+    <div className="ags-card-stat-row">
+      <span className="ags-card-stat-label">{label}</span>
       <div className="flex items-center gap-1.5">
         <meter
           className="ags-stat-track"
@@ -39,7 +27,7 @@ function SegmentedStatBar({ label, value }: { label: string; value: number }) {
         >
           {value}/10
         </meter>
-        <span className="ags-font-hud w-7 text-right text-[10px] font-bold">{value}/10</span>
+        <span className="ags-card-stat-val">{value}/10</span>
       </div>
     </div>
   );
@@ -48,7 +36,6 @@ function SegmentedStatBar({ label, value }: { label: string; value: number }) {
 export function SkillCartridgeCard({ skill, locale, slotIndex }: SkillCartridgeCardProps) {
   const [hasCopied, setHasCopied] = useState(false);
   const copy = STOREFRONT_COPY[locale];
-  const localized = skill.translations[locale];
   const categoryMeta = CATEGORY_METADATA[skill.category];
   const accentColor = CATEGORY_COLOR_VAR[skill.category];
   const cliCommand = `${CLI_COMMAND} add ${skill.slug}`;
@@ -62,82 +49,61 @@ export function SkillCartridgeCard({ skill, locale, slotIndex }: SkillCartridgeC
 
   return (
     <article className="ags-cartridge flex flex-col justify-between">
-      {/* Top ROM Cartridge Grip & Class Color Strip */}
       <div>
-        <div
-          className="flex items-center justify-between border-b-2 border-[var(--ags-ink)] px-3 py-1.5"
-          style={{ backgroundColor: accentColor }}
-        >
-          <span className="ags-font-hud bg-[var(--ags-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--ags-ink)] border border-[var(--ags-ink)]">
+        <div className="ags-card-strip" style={{ backgroundColor: accentColor }}>
+          <span className="ags-card-slot">
             SLOT #{slotNumber} · {categoryMeta.label[locale]}
           </span>
-          <span className="ags-font-hud bg-[var(--ags-ink)] px-1.5 py-0.5 text-[10px] text-[var(--ags-surface)]">
-            v{skill.version}
-          </span>
+          <span className="ags-card-ver">v{skill.version}</span>
         </div>
 
-        <div className="p-4 pb-3">
+        <div className="ags-card-body">
           <Link
             to={localePath(locale, `/skills/${skill.slug}`)}
             className="group flex items-start justify-between gap-2"
           >
-            <h3 className="text-lg font-extrabold leading-snug tracking-tight group-hover:underline">
+            <h3 className="ags-card-title">
               {skill.isDeprecated && (locale === 'zh' ? '[不再推荐] ' : '[Deprecated] ')}
-              {localized.title}
+              {skill.title}
             </h3>
-            <ArrowUpRightIcon
+            <SpriteIcon
+              name="arrow-up-right"
               size={20}
-              weight="bold"
               className="mt-0.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
             />
           </Link>
 
-          <p className="mt-2 line-clamp-2 text-sm text-[var(--ags-ink-muted)] leading-relaxed">
-            {localized.summary}
-          </p>
+          <p className="ags-card-summary">{skill.summary}</p>
 
-          {/* Engine & Modality Pills */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="ags-card-tags">
             {skill.engines.map((engine) => (
-              <span
-                key={engine}
-                className="ags-font-hud border border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-1.5 py-0.5 text-[10px] uppercase"
-              >
+              <span key={engine} className="ags-card-tag">
                 {engine}
               </span>
             ))}
-            <span className="ags-font-hud inline-flex items-center gap-1 border border-[var(--ags-ink)] bg-[var(--ags-mana-cyan)]/25 px-1.5 py-0.5 text-[10px]">
-              <LightningIcon size={11} weight="fill" />
+            <span className="ags-card-mana">
+              <SpriteIcon name="lightning" size={11} />
               {skill.playgroundCostMana} MANA
             </span>
           </div>
         </div>
       </div>
 
-      {/* Stat Pips & Bottom Action Bar */}
-      <div className="border-t-2 border-[var(--ags-ink)] bg-[var(--ags-surface-muted)]/60 px-4 py-3 space-y-2.5">
-        <div className="space-y-1">
+      <div className="ags-card-footer">
+        <div className="ags-card-stats">
           <SegmentedStatBar label={copy.statEfficiency} value={skill.stats.tokenEfficiency} />
           <SegmentedStatBar label={copy.statAutonomy} value={skill.stats.autonomy} />
           <SegmentedStatBar label={copy.statComplexity} value={skill.stats.complexity} />
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--ags-ink)]/20">
-          <span className="ags-font-hud inline-flex items-center gap-1 text-[11px] text-[var(--ags-ink-muted)]">
-            <DownloadSimpleIcon size={13} weight="bold" />
+        <div className="ags-card-actions">
+          <span className="ags-card-installs">
+            <SpriteIcon name="download-simple" size={13} />
             {skill.installCount.toLocaleString()}
           </span>
 
-          <button
-            type="button"
-            onClick={handleCopyCliCommand}
-            className="ags-font-hud inline-flex items-center gap-1 border-2 border-[var(--ags-ink)] bg-[var(--ags-surface)] px-2.5 py-1 text-[11px] font-bold hover:bg-[var(--ags-coin-amber)] cursor-pointer transition-colors"
-          >
-            {hasCopied ? (
-              <CheckIcon size={13} weight="bold" />
-            ) : (
-              <CopyIcon size={13} weight="bold" />
-            )}
+          <button type="button" onClick={handleCopyCliCommand} className="ags-card-copy">
+            <SpriteIcon name={hasCopied ? 'check' : 'copy'} size={13} />
             {hasCopied ? copy.copiedCli : copy.copyCli}
           </button>
         </div>

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { listSkillSummaries, SEED_SKILLS, seedDatabase } from '@aigameskills/db';
 import { describe, expect, it } from 'vitest';
 import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
-import { buildIndexNowPayload } from '../../../scripts/seo-indexnow.ts';
+import { buildIndexNowPayload, resolveIndexNowKey } from '../../../scripts/seo-indexnow.ts';
+import { SPRITE_ICON_NAMES } from '../src/components/storefront/SpriteIcon.tsx';
 import {
   buildHomeJsonLd,
   buildPageSeoHead,
@@ -272,7 +273,10 @@ describe('llms.txt, Markdown negotiation, and JSON-LD (#6)', () => {
     const allLd = [
       ...buildHomeJsonLd('en'),
       ...buildHomeJsonLd('zh'),
-      ...buildSkillsCatalogJsonLd('en', summaries),
+      ...buildSkillsCatalogJsonLd(
+        'en',
+        summaries.map((s) => ({ slug: s.slug, title: s.translations.en.title })),
+      ),
       ...buildSkillDetailJsonLd(nb3, 'zh'),
     ];
     for (const block of allLd) {
@@ -286,7 +290,8 @@ describe('llms.txt, Markdown negotiation, and JSON-LD (#6)', () => {
 
 describe('IndexNow integration and font CLS stability (#7)', () => {
   it('serves IndexNow verification key file only when configured with a valid key', async () => {
-    const key = 'aigameskills-indexnow-2026';
+    const key = resolveIndexNowKey('');
+    expect(key).toMatch(/^[a-zA-Z0-9-]{8,128}$/);
     const hit = handleIndexNowKey(`/${key}.txt`, { INDEXNOW_KEY: key });
     expect(hit?.status).toBe(200);
     expect(hit?.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
@@ -295,6 +300,14 @@ describe('IndexNow integration and font CLS stability (#7)', () => {
     expect(handleIndexNowKey('/other.txt', { INDEXNOW_KEY: key })).toBeNull();
     expect(handleIndexNowKey(`/${key}.txt`, {})).toBeNull();
     expect(handleIndexNowKey('/short.txt', { INDEXNOW_KEY: 'short' })).toBeNull();
+  });
+
+  it('ships public/icons.svg containing every SpriteIcon symbol', () => {
+    const sprite = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8');
+    expect(sprite).toContain('<svg xmlns="http://www.w3.org/2000/svg">');
+    for (const name of SPRITE_ICON_NAMES) {
+      expect(sprite).toContain(`<symbol id="${name}" viewBox="0 0 256 256">`);
+    }
   });
 
   it('builds deduplicated IndexNow submission payloads for single/multiple slugs and custom URLs', () => {

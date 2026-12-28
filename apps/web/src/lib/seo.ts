@@ -188,7 +188,7 @@ export function buildHomeJsonLd(locale: SupportedLocale): JsonLdObject[] {
 
 export function buildSkillsCatalogJsonLd(
   locale: SupportedLocale,
-  skills: SkillSummary[],
+  skills: Array<{ slug: string; title: string }>,
 ): JsonLdObject[] {
   const catalogUrl = absoluteUrl(locale, '/skills');
   const seo = STATIC_PAGE_SEO.skills[locale];
@@ -206,8 +206,7 @@ export function buildSkillsCatalogJsonLd(
         itemListElement: skills.map((skill, index) => ({
           '@type': 'ListItem',
           position: index + 1,
-          name: skill.translations[locale].title,
-          description: skill.translations[locale].summary,
+          name: skill.title,
           url: absoluteUrl(locale, `/skills/${skill.slug}`),
         })),
       },

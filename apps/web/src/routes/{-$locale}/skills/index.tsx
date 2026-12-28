@@ -5,10 +5,10 @@ import {
   SKILL_CATEGORIES,
   type SkillCategorySlug,
 } from '@aigameskills/skills-spec';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { SkillCartridgeCard } from '../../../components/storefront/SkillCartridgeCard.tsx';
+import { SpriteIcon } from '../../../components/storefront/SpriteIcon.tsx';
 import {
   CATEGORY_COLOR_VAR,
   localePath,
@@ -43,9 +43,10 @@ export const Route = createFileRoute('/{-$locale}/skills/')({
     };
   },
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) =>
+  loader: async ({ deps, params }) =>
     fetchSkillsCatalogFn({
       data: {
+        locale: resolveLocale(params.locale),
         category: deps.category,
         engine: deps.engine,
         search: deps.q,
@@ -103,9 +104,9 @@ function SkillsDirectoryPage() {
 
         <form onSubmit={handleSearchSubmit} className="flex w-full max-w-md gap-2">
           <div className="relative flex-1">
-            <MagnifyingGlassIcon
+            <SpriteIcon
+              name="magnifying-glass"
               size={16}
-              weight="bold"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ags-ink-muted)]"
             />
             <input

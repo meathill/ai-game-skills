@@ -1,6 +1,6 @@
 import { CLI_COMMAND } from '@aigameskills/skills-spec';
-import { GameControllerIcon, ShieldCheckIcon, TerminalWindowIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router';
+import { SpriteIcon } from '../../components/storefront/SpriteIcon.tsx';
 import { StorefrontHeader } from '../../components/storefront/StorefrontHeader.tsx';
 import { localePath, resolveLocale } from '../../lib/i18n.ts';
 import { getViewerContextFn } from '../../server/functions/storefront-fns.ts';
@@ -39,7 +39,7 @@ function StorefrontLayout() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1.5">
             <div className="ags-font-hud flex items-center gap-2 text-xs font-bold">
-              <GameControllerIcon size={16} weight="fill" />
+              <SpriteIcon name="game-controller" size={16} />
               <span>AIGAMESKILLS.COM · BUILT FOR INDIE GAME MAKERS</span>
             </div>
             <p className="text-xs text-[var(--ags-ink-muted)]">
@@ -51,7 +51,7 @@ function StorefrontLayout() {
 
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <span className="ags-font-mono inline-flex items-center gap-1.5 border border-[var(--ags-ink)] bg-[var(--ags-surface-muted)] px-2.5 py-1">
-              <TerminalWindowIcon size={14} weight="bold" />
+              <SpriteIcon name="terminal-window" size={14} />
               {CLI_COMMAND} list
             </span>
             <Link to={localePath(locale, '/skills')} className="ags-font-hud hover:underline">
@@ -64,7 +64,7 @@ function StorefrontLayout() {
               to="/admin"
               className="ags-font-hud inline-flex items-center gap-1 text-[var(--ags-ink-muted)] hover:underline"
             >
-              <ShieldCheckIcon size={14} weight="bold" />
+              <SpriteIcon name="shield-check" size={14} />
               Admin
             </Link>
           </div>

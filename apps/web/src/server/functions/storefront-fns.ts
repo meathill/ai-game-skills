@@ -1,6 +1,12 @@
 import { env } from 'cloudflare:workers';
 import { ensureUserWallet, getSkillBySlug, listSkillSummaries } from '@aigameskills/db';
-import type { AiModality, GameEngineTag, SkillCategorySlug } from '@aigameskills/skills-spec';
+import type {
+  AiModality,
+  GameEngineTag,
+  SkillCategorySlug,
+  SkillStatScores,
+  SupportedLocale,
+} from '@aigameskills/skills-spec';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { createUserApiKey, revokeUserApiKey } from '../auth/api-key-auth.ts';
@@ -30,10 +36,25 @@ export const getViewerContextFn = createServerFn({ method: 'GET' }).handler(asyn
 });
 
 export interface CatalogQueryInput {
+  locale?: SupportedLocale;
   category?: SkillCategorySlug;
   engine?: GameEngineTag;
   modality?: AiModality;
   search?: string;
+}
+
+export interface CatalogSkillItem {
+  id: string;
+  slug: string;
+  isDeprecated?: boolean;
+  category: SkillCategorySlug;
+  version: string;
+  engines: GameEngineTag[];
+  stats: SkillStatScores;
+  playgroundCostMana: number;
+  installCount: number;
+  title: string;
+  summary: string;
 }
 
 export const fetchSkillsCatalogFn = createServerFn({ method: 'GET' })
@@ -41,12 +62,26 @@ export const fetchSkillsCatalogFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const workerEnv = getWorkerEnv();
     await ensureDatabaseBootstrapped(workerEnv.DB);
-    const skills = await listSkillSummaries(workerEnv.DB, {
+    const locale: SupportedLocale = data?.locale === 'zh' ? 'zh' : 'en';
+    const summaries = await listSkillSummaries(workerEnv.DB, {
       category: data?.category,
       engine: data?.engine,
       modality: data?.modality,
       search: data?.search,
     });
+    const skills: CatalogSkillItem[] = summaries.map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      isDeprecated: s.isDeprecated || undefined,
+      category: s.category,
+      version: s.version,
+      engines: s.engines,
+      stats: s.stats,
+      playgroundCostMana: s.playgroundCostMana,
+      installCount: s.installCount,
+      title: s.translations[locale].title,
+      summary: s.translations[locale].summary,
+    }));
     return { skills };
   });
 
