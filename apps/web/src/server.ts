@@ -17,6 +17,7 @@ import {
   handleSubmitMediaJobProxy,
 } from './server/proxy/ai-proxy-handlers.ts';
 import { getCanonicalRedirectResponse } from './server/seo-middleware.ts';
+import { handleRobotsTxt, handleSitemapXml } from './server/seo-routes.ts';
 
 // 16x16 nearest-neighbor pixel corgi-knight sprite encoded as a tiny valid 1x1-scaled PNG for dev sandbox preview
 const DEV_MOCK_SPRITE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
@@ -78,6 +79,12 @@ export default {
       return communityApi(request, env);
     }
 
+    const isSafeRead = request.method === 'GET' || request.method === 'HEAD';
+
+    if (isSafeRead && pathname === '/robots.txt') {
+      return handleRobotsTxt(env);
+    }
+
     if (pathname === '/favicon.ico' || pathname === '/favicon.svg') {
       return new Response(DEV_MOCK_SPRITE_SVG, {
         headers: {
@@ -88,6 +95,10 @@ export default {
     }
 
     await ensureDatabaseBootstrapped(env.DB);
+
+    if (isSafeRead && pathname === '/sitemap.xml') {
+      return handleSitemapXml(env);
+    }
 
     // 1. Edge Zero Trust Access Gate for /admin routes
     if (

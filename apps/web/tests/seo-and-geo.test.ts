@@ -1,5 +1,8 @@
+import { SEED_SKILLS, seedDatabase } from '@aigameskills/db';
 import { describe, expect, it } from 'vitest';
+import { createInMemoryD1 } from '../../../packages/db/tests/d1-mock.ts';
 import { getCanonicalRedirectResponse } from '../src/server/seo-middleware.ts';
+import { handleRobotsTxt, handleSitemapXml } from '../src/server/seo-routes.ts';
 
 describe('canonical domain, HTTPS, and trailing-slash redirects (#2)', () => {
   const env = { SITE_URL: 'https://aigameskills.com' };
@@ -75,5 +78,57 @@ describe('canonical domain, HTTPS, and trailing-slash redirects (#2)', () => {
     expect(
       getCanonicalRedirectResponse(new Request('https://aigameskills.com/api/v1/skills/'), env),
     ).toBeNull();
+  });
+});
+
+describe('robots.txt and multilingual sitemap.xml (#4)', () => {
+  it('serves robots.txt with Content-Signal, disallows, and sitemap pointer', async () => {
+    const res = handleRobotsTxt({ SITE_URL: 'https://aigameskills.com' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    const text = await res.text();
+    expect(text).toContain('User-agent: *');
+    expect(text).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=no');
+    expect(text).toContain('Disallow: /admin');
+    expect(text).toContain('Disallow: /dashboard');
+    expect(text).toContain('Disallow: /zh/dashboard');
+    expect(text).toContain('Disallow: /api/admin/');
+    expect(text).toContain('Sitemap: https://aigameskills.com/sitemap.xml');
+  });
+
+  it('serves dynamic bilingual sitemap.xml with hreflang, lastmod, and excludes draft or private routes', async () => {
+    const d1 = createInMemoryD1();
+    await seedDatabase(d1);
+    await d1.prepare("UPDATE skills SET status = 'draft' WHERE slug = 'gamedev-craft'").run();
+
+    const res = await handleSitemapXml({ DB: d1, SITE_URL: 'https://aigameskills.com' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=300');
+
+    const xml = await res.text();
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+
+    const expectedUrlCount = (4 + SEED_SKILLS.length - 1) * 2;
+    const locMatches = xml.match(/<loc>/g) ?? [];
+    expect(locMatches).toHaveLength(expectedUrlCount);
+
+    expect(xml).toContain('<loc>https://aigameskills.com/</loc>');
+    expect(xml).toContain('<loc>https://aigameskills.com/zh</loc>');
+    expect(xml).toContain('<loc>https://aigameskills.com/skills/nb3-pixel-scene-craft</loc>');
+    expect(xml).toContain('<loc>https://aigameskills.com/zh/skills/nb3-pixel-scene-craft</loc>');
+    expect(xml).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    expect(xml).toContain(
+      '<xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigameskills.com/zh/skills/nb3-pixel-scene-craft" />',
+    );
+    expect(xml).toContain(
+      '<xhtml:link rel="alternate" hreflang="x-default" href="https://aigameskills.com/skills/nb3-pixel-scene-craft" />',
+    );
+    expect(xml).not.toContain('gamedev-craft');
+    expect(xml).not.toContain('/admin');
+    expect(xml).not.toContain('/dashboard');
+    expect(xml).not.toContain('?category=');
+    expect(xml).not.toContain('www.aigameskills.com');
   });
 });
